@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_Trimmer",
+  "name": "Trimmer",
+  "kind": "process",
+  "summary": "It uses fastx trimmer for Trimming. ",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "errorStrategy 'retry'\n\nwhen:\n(params.run_Trimmer && (params.run_Trimmer == \"yes\")) || !params.run_Trimmer\n\nshell:\nphred = 33 //*  @dropdown @options:\"33\",\"64\" @description:\"Specifies the fastq quality encoding. Default is 33 which is now almost universally used, and 64 which is used in some older Illumina data\"\nsingle_or_paired_end_reads = \"\" //* @dropdown @options:\"single\",\"pair\" \ntrim_length_5prime = 0 //* @input @description:\"Trimming length from 5' end\"  \ntrim_length_3prime = 0 //* @input @description:\"Trimming length from 3' end\"  \ntrim_length_5prime_R1 = 0 //* @input @description:\"Trimming length from 5' end of R1 reads\"  \ntrim_length_3prime_R1 = 0 //* @input @description:\"Trimming length from 3' end of R1 reads\"  \ntrim_length_5prime_R2 = 0 //* @input @description:\"Trimming length from 5' end of R2 reads\"  \ntrim_length_3prime_R2 = 0 //* @input @description:\"Trimming length from 3' end of R2 reads\" \nremove_previous_reads = \"true\" //*  @checkbox @description:\"After successful completion of the trimming step, previous reads will be removed to save space. However, this might affect resume functionality.\"\n\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\nfile2 = \"\"\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file1 =  nameArray[0] - '.gz' \n    if (mate == \"pair\") {file2 =  nameArray[1] - '.gz'}\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file1 =  nameArray[0]\n    if (mate == \"pair\") {file2 =  nameArray[1]}\n    runGzip = ''\n}\n'''\n#!/usr/bin/env perl\n use List::Util qw[min max];\n use strict;\n use File::Basename;\n use Getopt::Long;\n use Pod::Usage; \n use Cwd qw();\n \nsystem(\"mkdir reads\");\nsystem(\"!{runGzip}\");\nmy $file1 = \"\";\nmy $file2 = \"\";\nif (\"!{mate}\" eq \"pair\") {\n    $file1 = \"!{file1}\";\n    $file2 = \"!{file2}\";\n    my $trim1 = \"!{trim_length_5prime_R1}:!{trim_length_3prime_R1}\";\n    my $trim2 = \"!{trim_length_5prime_R2}:!{trim_length_3prime_R2}\";\n    my $len=getLength($file1);\n    print \"length of $file1: $len\\\\n\";\n    trimFiles($file1, $trim1, $len);\n    my $len=getLength($file2);\n    print \"INFO: length of $file2: $len\\\\n\";\n    trimFiles($file2, $trim2, $len);\n} else {\n    $file1 = \"!{file1}\";\n    my $trim1 = \"!{trim_length_5prime}:!{trim_length_3prime}\";\n    my $len=getLength($file1);\n    print \"INFO: length of file1: $len\\\\n\";\n    trimFiles($file1, $trim1, $len);\n}\nif (\"!{remove_previous_reads}\" eq \"true\") {\n    my $currpath = Cwd::cwd();\n    my @paths = (split '/', $currpath);\n    splice(@paths, -2);\n    my $workdir= join '/', @paths;\n    splice(@paths, -1);\n    my $inputsdir= join '/', @paths;\n    $inputsdir .= \"/inputs\";\n    print \"INFO: inputs reads will be removed if they are located in the workdir inputsdir\\\\n\";\n    my @listOfFiles = `readlink -e !{file1} !{file2}`;\n    foreach my $targetFile (@listOfFiles){\n        if (index($targetFile, $workdir) != -1 || index($targetFile, $inputsdir) != -1) {\n            system(\"rm -f $targetFile\");\n            print \"INFO: $targetFile deleted.\\\\n\";\n        }\n    }\n}\n\n\n\nsub trimFiles\n{\n  my ($file, $trim, $len)=@_;\n    my @nts=split(/[,:\\\\s\\\\t]+/,$trim);\n    my $inpfile=\"\";\n    my $com=\"\";\n    my $i=1;\n    my $outfile=\"\";\n    my $param=\"\";\n    my $quality=\"-Q!{phred}\";\n\n    if (scalar(@nts)==2)\n    {\n      $param = \"-f \".($nts[0]+1) if (exists($nts[0]) && $nts[0] >= 0 );\n      $param .= \" -l \".($len-$nts[1]) if (exists($nts[0]) && $nts[1] > 0 );\n      $outfile=\"reads/$file\";  \n      $com=\"fastx_trimmer $quality -v $param -o $outfile -i $file > !{name}.fastx_trimmer.log\" if ((exists($nts[0]) && $nts[0] > 0) || (exists($nts[0]) && $nts[1] > 0 ));\n      print \"INFO: $com\\\\n\";\n      if ($com eq \"\"){\n          print \"INFO: Trimmer skipped for $file \\\\n\";\n          runCmd(\"mv $file reads/.\");\n      } else {\n          runCmd(\"$com\");\n          print \"INFO: Trimmer executed for $file \\\\n\";\n      }\n    }\n\n    \n}\n\n\nsub getLength\n{\n   my ($filename)=@_;\n   open (IN, $filename);\n   my $j=1;\n   my $len=0;\n   while(my $line=<IN>)\n   {\n     chomp($line);\n     if ($j >50) { last;}\n     if ($j%4==0)\n     {\n        $len=length($line);\n     }\n     $j++;\n   }\n   close(IN);\n   return $len;\n}\n\n##Subroutines\nsub runCmd {\n    my ($com) = @_;\n    my $error = system($com);\n    if   ($error) { die \"Command failed: $error $com\\\\n\"; }\n    else          { print \"Command successful: $com\\\\n\"; }\n}\n\n'''",
+      "header": "params.run_Trimmer =  \"no\"  //* @dropdown @options:\"yes\",\"no\" @show_settings:\"Trimmer\"\n//* @style @multicolumn:{trim_length_5prime,trim_length_3prime}, {trim_length_5prime_R1,trim_length_3prime_R1}, {trim_length_5prime_R2,trim_length_3prime_R2} @condition:{single_or_paired_end_reads=\"single\", trim_length_5prime,trim_length_3prime}, {single_or_paired_end_reads=\"pair\", trim_length_5prime_R1,trim_length_3prime_R1,trim_length_5prime_R2,trim_length_3prime_R2}\n\n//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"reads/*q\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"*.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"reads/*q\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"*.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": true
+      }
+    ]
+  }
+}

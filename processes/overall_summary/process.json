@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "alias": "Overall_Summary",
+  "name": "Overall_Summary",
+  "kind": "process",
+  "summary": "Obtain summary information and create summary table",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\n\nmy @header;\nmy %all_rows;\nmy @seen_cols;\nmy $ID_header;\n\nchomp(my $contents = `ls *.tsv`);\nmy @rawFiles = split(/[\\\\n]+/, $contents);\nif (scalar @rawFiles == 0){\n    exit;\n}\nmy @files = ();\n# order must be in this order for chipseq pipeline: bowtie->dedup\n# rsem bam pipeline: dedup->rsem, star->dedup\n# riboseq ncRNA_removal->star\nmy @order = (\"adapter_removal\",\"trimmer\",\"quality\",\"extractUMI\",\"extractValid\",\"tRAX\",\"sequential_mapping\",\"ncRNA_removal\",\"bowtie\",\"star\",\"hisat2\",\"tophat2\", \"dedup\",\"rsem\",\"kallisto\",\"salmon\",\"esat\",\"count\");\nfor ( my $k = 0 ; $k <= $#order ; $k++ ) {\n    for ( my $i = 0 ; $i <= $#rawFiles ; $i++ ) {\n        if ( $rawFiles[$i] =~ /$order[$k]/ ) {\n            push @files, $rawFiles[$i];\n        }\n    }\n}\n\nprint Dumper \\\\@files;\n##add rest of the files\nfor ( my $i = 0 ; $i <= $#rawFiles ; $i++ ) {\n    push(@files, $rawFiles[$i]) unless grep{$_ == $rawFiles[$i]} @files;\n}\nprint Dumper \\\\@files;\n\n##Merge each file according to array order\n\nforeach my $file (@files){\n        open IN,\"$file\";\n        my $line1 = <IN>;\n        chomp($line1);\n        ( $ID_header, my @header) = ( split(\"\\\\t\", $line1) );\n        push @seen_cols, @header;\n\n        while (my $line=<IN>) {\n        chomp($line);\n        my ( $ID, @fields ) = ( split(\"\\\\t\", $line) ); \n        my %this_row;\n        @this_row{@header} = @fields;\n\n        #print Dumper \\\\%this_row;\n\n        foreach my $column (@header) {\n            if (! exists $all_rows{$ID}{$column}) {\n                $all_rows{$ID}{$column} = $this_row{$column}; \n            }\n        }   \n    }\n    close IN;\n}\n\n#print for debugging\n#print Dumper \\\\%all_rows;\n#print Dumper \\\\%seen_cols;\n\n#grab list of column headings we've seen, and order them. \nmy @cols_to_print = uniq(@seen_cols);\nmy $summary = \"overall_summary.tsv\";\nopen OUT, \">$summary\";\nprint OUT join (\"\\\\t\", $ID_header,@cols_to_print),\"\\\\n\";\nforeach my $key ( keys %all_rows ) { \n    #map iterates all the columns, and gives the value or an empty string. if it's undefined. (prevents errors)\n    print OUT join (\"\\\\t\", $key, (map { $all_rows{$key}{$_} // '' } @cols_to_print)),\"\\\\n\";\n}\nclose OUT;\n\nsub uniq {\n    my %seen;\n    grep ! $seen{$_}++, @_;\n}\n\n'''\n\n",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "starSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_1",
+        "label": "sequentialSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_2",
+        "label": "hisatSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_3",
+        "label": "rsemSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_4",
+        "label": "tophatSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_5",
+        "label": "adapterSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_6",
+        "label": "trimmerSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_7",
+        "label": "qualitySum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_8",
+        "label": "umiSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outputfiletsv_9",
+        "label": "kallistoSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outfiletsv_10",
+        "label": "traxSum",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      },
+      {
+        "key": "outfiletsv_11",
+        "label": "salmonSum",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"overall_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletsv_8",
+        "label": "umiSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"overall_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ]
+  }
+}

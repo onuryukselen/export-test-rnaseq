@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_RSEM_Alignment_Summary",
+  "name": "RSEM_Alignment_Summary",
+  "kind": "process",
+  "summary": "Merges multiple BAM files into a single file using samtools merge. If there are multiple input BAM files, it additionally performs sorting and indexing on the merged BAM file using samtools sort and samtools index. If there is only one input BAM file, it performs sorting and indexing directly on that file.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "shell:\n'''\n\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\nmy $indir = $ENV{'PWD'};\n\nopendir D, $indir or die \"Could not open $indir\";\nmy @alndirs = sort { $a cmp $b } grep /^pipe/, readdir(D);\nclosedir D;\n\nmy @a=();\nmy %b=();\nmy %c=();\nmy $i=0;\nmy @headers = ();\nmy %tsv;\nforeach my $d (@alndirs){\n    my $dir = \"${indir}/$d\";\n    my $libname=$d;\n    $libname=~s/pipe\\\\.rsem\\\\.//;\n    my $multimapped;\n    my $aligned;\n    my $total;\n    \n    chomp($total = `awk 'NR == 1 {print \\\\$4}' ${dir}/rsem.out.$libname.stat/rsem.out.$libname.cnt`);\n    chomp($aligned = `awk 'NR == 1 {print \\\\$2}' ${dir}/rsem.out.$libname.stat/rsem.out.$libname.cnt`);\n    chomp($multimapped = `awk 'NR == 2 {print \\\\$2}' ${dir}/rsem.out.$libname.stat/rsem.out.$libname.cnt`);\n    $tsv{$libname}=[$libname, $total];\n    push(@{$tsv{$libname}}, $multimapped);\n    push(@{$tsv{$libname}}, (int($aligned) - int($multimapped)).\"\");\n}\n\n\npush(@headers, \"Sample\");\npush(@headers, \"Total Reads\");\npush(@headers, \"Multimapped Reads Aligned (RSEM)\");\npush(@headers, \"Unique Aligned Reads (RSEM)\");\n\n\nmy @keys = keys %tsv;\nmy $summary = \"rsem_alignment_sum.tsv\";\nmy $header_string = join(\"\\\\t\", @headers);\n`echo \"$header_string\" > $summary`;\nforeach my $key (@keys){\n    my $values = join(\"\\\\t\", @{ $tsv{$key} });\n        `echo \"$values\" >> $summary`;\n}\n'''",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "rsemout_0",
+        "label": "rsemDir",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"rsem_alignment_sum.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "rsemout_0",
+        "label": "rsemDir",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"rsem_alignment_sum.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

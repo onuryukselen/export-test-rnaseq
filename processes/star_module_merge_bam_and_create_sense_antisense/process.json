@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "alias": "STAR_Module_Merge_Bam_and_create_sense_antisense",
+  "name": "Merge_Bam_and_sort_index",
+  "kind": "process",
+  "summary": "Merge multiple BAM files into a single file, perform sorting and indexing, and optionally separate sense and antisense reads for paired-end or single-end data.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "errorStrategy 'retry'\nmaxRetries 2\n\nshell:\n'''\nnum=$(echo \"!{bamfiles.join(\" \")}\" | awk -F\" \" '{print NF-1}')\nif [ \"${num}\" -gt 0 ]; then\n    samtools merge !{oldname}.bam !{bamfiles.join(\" \")} && samtools sort -o !{oldname}_sorted.bam !{oldname}.bam && samtools index !{oldname}_sorted.bam\nelse\n    mv !{bamfiles.join(\" \")} !{oldname}.bam 2>/dev/null || true\n    samtools sort  -o !{oldname}_sorted.bam !{oldname}.bam && samtools index !{oldname}_sorted.bam\nfi\n\n\n'''",
+      "header": "\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 10\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(oldname), file(bamfiles)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bam_index_0",
+        "label": "\"*_sorted.bam.bai\"",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": false
+      },
+      {
+        "key": "bamfile_1",
+        "label": "val(oldname), file(\"*_sorted.bam\")",
+        "identifier": "bamFile",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "bam_index_0",
+        "label": "\"*_sorted.bam.bai\"",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": false
+      },
+      {
+        "key": "bamfile_1",
+        "label": "val(oldname), file(\"*_sorted.bam\")",
+        "identifier": "bamFile",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ]
+  }
+}

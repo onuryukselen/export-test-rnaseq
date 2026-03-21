@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "alias": "Check_and_Build_Module_Check_Genome_GTF",
+  "name": "Check_Genome_GTF",
+  "kind": "process",
+  "summary": "Checks if the specified genome and GTF files exist. If not, attempts to download them from the provided sources. The download process depends on the execution environment. Symbolic links are then created to the downloaded files, ensuring availability for subsequent processes.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\n\nwhen:\nparams.run_Download_Genomic_Sources == \"yes\"\n\nscript:\ngenomeSource = !file(\"${params.genome}\").exists() ? params.genome_source : params.genome\ngenomeName = getLastName(genomeSource)\n\ngtfSource = !file(\"${params.gtf}\").exists() ? params.gtf_source : params.gtf\ngtfName = getLastName(gtfSource)\n\n\nnewNameGtf = gtfName\nnewNameFasta = genomeName\nif (gtfName.contains('.gz')) { newNameGtf =  newNameGtf - '.gz'  } \nif (genomeName.contains('.gz')) { newNameFasta =  newNameFasta - '.gz'  } \n\nrunGzip = \"\"\nif (gtfName.contains('.gz') || genomeName.contains('.gz')) {\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} \n\nslashCountGenome = params.genome_source.count(\"/\")\ncutDirGenome = slashCountGenome - 3;\n\nslashCountGtf = params.gtf_source.count(\"/\")\ncutDirGtf = slashCountGtf - 3;\n\n\"\"\"\nif [ ! -e \"${params.genome_source}\" ] ; then\n    echo \"${params.genome_source} not found\"\n\tif [[ \"${params.genome_source}\" =~ \"s3\" ]]; then\n\t\techo \"Downloading s3 path from ${params.genome_source}\"\n\t\taws s3 cp ${params.genome_source} ${workDir}/${genomeName} && ln -s ${workDir}/${genomeName} ${genomeName}\n\telif [[ \"${params.genome_source}\" =~ \"gs\" ]]; then\n\t\techo \"Downloading gs path from ${params.genome_source}\"\n\t\tgsutil cp  ${params.genome_source} ${workDir}/. && ln -s ${workDir}/${genomeName} ${genomeName}\n\telse\n\t\techo \"Downloading genome with wget\"\n\t\twget --no-check-certificate --secure-protocol=TLSv1 -l inf -nc -nH --cut-dirs=$cutDirGenome -R 'index.html*' -r --no-parent  ${params.genome_source}\n\tfi\n\nelse \n\tln -s ${params.genome_source} ${genomeName}\nfi\n\nif [ ! -e \"${params.gtf_source}\" ] ; then\n    echo \"${params.gtf_source} not found\"\n\tif [[ \"${params.gtf_source}\" =~ \"s3\" ]]; then\n\t\techo \"Downloading s3 path from ${params.gtf_source}\"\n\t\taws s3 cp  ${params.gtf_source} ${workDir}/${gtfName} && ln -s ${workDir}/${gtfName} ${gtfName}\n\telif [[ \"${params.gtf_source}\" =~ \"gs\" ]]; then\n\t\techo \"Downloading gs path from ${params.gtf_source}\"\n\t\tgsutil cp  ${params.gtf_source} ${workDir}/. && ln -s ${workDir}/${gtfName} ${gtfName}\n\telse\n\t\techo \"Downloading gtf with wget\"\n\t\twget --no-check-certificate --secure-protocol=TLSv1 -l inf -nc -nH --cut-dirs=$cutDirGtf -R 'index.html*' -r --no-parent  ${params.gtf_source}\n\tfi\n\nelse \n\tln -s ${params.gtf_source} ${gtfName}\nfi\n\n$runGzip\n\n\"\"\"\n\n\n\n",
+      "header": "params.gtf = \"\" //* @input\nparams.genome = \"\" //* @input\nparams.commondb = \"\" //* @input\nparams.genome_source = \"\" //* @input\nparams.gtf_source = \"\" //* @input\nparams.commondb_source = \"\" //* @input @optional\n\ndef downFile(path, task){\n\tprintln workDir\n    if (path.take(1).indexOf(\"/\") == 0){\n      target=path\n      if (task.executor == \"awsbatch\" || task.executor == \"google-batch\") {\n      \ta=file(path)\n    \tfname = a.getName().toString()\n    \ttarget = \"${workDir}/${fname}\"\n    \tif (!file(target).exists()){\n    \t\ta.copyTo(workDir)\n    \t}\n      }\n    } else {\n      a=file(path)\n      fname = a.getName().toString()\n      target = \"${workDir}/${fname}\"\n      if (!file(target).exists()){\n    \t\ta.copyTo(workDir)\n      } \n    }\n    return target\n}\n\ndef getLastName (str){\n\tif (str.indexOf(\"/\") > -1){\n\t\treturn  str.substring(str.lastIndexOf('/')+1,str.length())\n\t} \n\treturn \"\"\n}",
+      "footer": ""
+    },
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "genome_0",
+        "label": "\"${newNameFasta}\"",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "\"${newNameGtf}\"",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [],
+    "usedOutputs": [
+      {
+        "key": "genome_0",
+        "label": "\"${newNameFasta}\"",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "\"${newNameGtf}\"",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ]
+  }
+}

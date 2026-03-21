@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_Tophat2_featureCounts_Prep",
+  "name": "featureCounts_Prep",
+  "kind": "process",
+  "summary": "Performs differential gene expression analysis using the DESeq2 package in R. It reads count data from a specified web URL and filters the genes based on expression cutoffs. It generates a histogram of log-transformed count data, all-to-all scatter plots to assess reproducibility, performs DESeq analysis to identify differentially expressed genes, and visualizes the results using MA plots, volcano plots, and heatmaps. ",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "when:\nrun_featureCounts == \"yes\"\n\nscript:\nrun_name = [\"gene_id\",\"transcript_id\"] //* @input @title:\"Define each of the featureCounts Parameters\" @description:\"prefix for run output\" \nrun_parameters = [\"-g gene_id -s 0 -Q 20 -T 2 -B -d 50 -D 1000 -C --fracOverlap 0 --minOverlap 1\",\"-g transcript_id -s 0 -Q 20 -T 2 -B -d 50 -D 1000 -C --fracOverlap 0 --minOverlap 1\"] //* @input  @description:\"-s Indicate strand-specific read counting: 0 (unstranded, default), 1 (stranded) and 2 (reversely stranded) -Q The minimum mapping quality score -T Number of threads -B requireBothEndsMapped -C countChimericFragments --fracOverlap Minimum fraction of overlapping bases --minOverlap Minimum number of overlapping bases\" \nsense_antisense = \"No\" //* @dropdown @options:\"Yes\",\"No\"  @description:\"Quantify sense/antisense genes and transcripts\"\n\n//define run_name and run_parameters in map item and push into run_params array\nrun_params = []\nfor (i = 0; i < run_parameters.size(); i++) {\n   map = [:]\n   map[\"run_name\"] = run_name[i].replaceAll(\" \",\"_\").replaceAll(\",\",\"_\").replaceAll(\";\",\"_\").replaceAll(\"'\",\"_\").replaceAll('\"',\"_\")\n   map[\"run_parameters\"] = run_parameters[i]\n   run_params[i] = map\n}\ntemplateRunParams = run_parameters[0] ? run_parameters[0] : \"-g gene_id -s 0 -Q 20 -T 2 -B -d 50 -D 1000 -C --fracOverlap 0 --minOverlap 1\"\nif (sense_antisense == \"Yes\"){\n   map = [:]\n   map[\"run_name\"] = \"gene_id_forward_expression\"\n   map[\"run_parameters\"] = templateRunParams.replaceAll(\"transcript_id\",\"gene_id\").replaceAll(\"-s 0\",\"-s 1\").replaceAll(\"-s 2\",\"-s 1\")\n   run_params.push(map)\n   map = [:]\n   map[\"run_name\"] = \"gene_id_reverse_expression\"\n   map[\"run_parameters\"] = templateRunParams.replaceAll(\"transcript_id\",\"gene_id\").replaceAll(\"-s 0\",\"-s 2\").replaceAll(\"-s 1\",\"-s 2\")\n   run_params.push(map)\n   map = [:]\n   map[\"run_name\"] = \"transcript_id_forward_expression\"\n   map[\"run_parameters\"] = templateRunParams.replaceAll(\"gene_id\",\"transcript_id\").replaceAll(\"-s 0\",\"-s 1\").replaceAll(\"-s 2\",\"-s 1\")\n   run_params.push(map)\n   map = [:]\n   map[\"run_name\"] = \"transcript_id_reverse_expression\"\n   map[\"run_parameters\"] = templateRunParams.replaceAll(\"gene_id\",\"transcript_id\").replaceAll(\"-s 0\",\"-s 2\").replaceAll(\"-s 1\",\"-s 2\")\n   run_params.push(map)\n}\n\"\"\"\n\"\"\"",
+      "header": "//* @style @array:{run_name,run_parameters} @multicolumn:{run_name,run_parameters}",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "run_featurecounts_0",
+        "label": "run_featureCounts",
+        "identifier": "run_featureCounts",
+        "qualifier": "val",
+        "fileType": "run_featureCounts",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "run_parameters_0",
+        "label": "run_params",
+        "identifier": "run_parameters",
+        "qualifier": "val",
+        "fileType": "run_parameters",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "run_featurecounts_0",
+        "label": "run_featureCounts",
+        "identifier": "run_featureCounts",
+        "qualifier": "val",
+        "fileType": "run_featureCounts",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "run_parameters_0",
+        "label": "run_params",
+        "identifier": "run_parameters",
+        "qualifier": "val",
+        "fileType": "run_parameters",
+        "optional": false
+      }
+    ]
+  }
+}

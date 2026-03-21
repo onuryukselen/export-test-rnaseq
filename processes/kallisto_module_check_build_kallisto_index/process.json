@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "Kallisto_module_Check_Build_Kallisto_Index",
+  "name": "Check_Build_Kallisto_Index",
+  "kind": "process",
+  "summary": "This process builds a Kallisto index using the provided genome FASTA file and GTF file. It performs necessary preprocessing steps to filter the GTF file, generate the transcriptome FASTA file, and then creates the Kallisto index. If the index file is not found, a new index directory is created, and if the index directory already exists, a symbolic link is established to it.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nbuild_Kallisto_index == true && ((params.run_Kallisto && (params.run_Kallisto == \"yes\")) || !params.run_Kallisto)\n\nscript:\nindex_dir = \"\"\nif (params.kallisto_index.indexOf('/') > -1 && params.kallisto_index.indexOf('s3://') < 0){\n\tindex_dir = file(params.kallisto_index).getParent()\n}\nindex = \"KallistoIndex\" \n\n\"\"\"\nif [ ! -e \"${index_dir}/transcripts.idx\" ] ; then\n    echo \"${index_dir}/transcripts.idx Kallisto index not found\"\n    \n    mkdir -p $index && mv $genome $gtf $index/. && cd $index\n    filter_gtf_for_genes_in_genome.py --gtf ${gtf} --fasta ${genome} -o genome_filtered_genes.gtf\n    gawk '( \\$3 ~ /gene/ )' genome_filtered_genes.gtf > new.gtf\n    gawk '( \\$3 ~ /transcript/ )' genome_filtered_genes.gtf >> new.gtf\n    gawk '( \\$3 ~ /exon/ && \\$7 ~ /+/ )' genome_filtered_genes.gtf | sort -k1,1 -k4,4n >> new.gtf\n    gawk '( \\$3 ~ /exon/ && \\$7 ~ /-/ )' genome_filtered_genes.gtf | sort -k1,1 -k4,4nr >> new.gtf\n\n    \n    gffread -F -w transcripts_raw.fa -g ${genome} new.gtf\n    cut -d ' ' -f1 transcripts_raw.fa > transcripts.fa\n    gzip transcripts.fa\n    kallisto index --make-unique -i transcripts.idx transcripts.fa.gz\n    \nelse \n\tln -s ${index_dir} $index\nfi\n\"\"\"\n\n\n",
+      "header": "build_Kallisto_index = false //* @checkbox @description:\"If you're using custom genome and gtf please enable build_Kallisto_index option.\" \n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 30\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "\"$index/*.idx\"",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "\"$index/*.idx\"",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": false
+      }
+    ]
+  }
+}

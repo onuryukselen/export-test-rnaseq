@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Sequential_Mapping_Bam_Dedup_count",
+  "name": "Sequential_Mapping_Bam_count",
+  "kind": "process",
+  "summary": "bedtools multicov, reports the count of alignments from multiple position-sorted and indexed BAM files that overlap intervals in a BED file. Specifically, for each BED interval provided, it reports a separate count of overlapping alignments from each BAM file.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\nmappingListQuoteSep = mapList.collect{ '\"' + it + '\"'}.join(\",\")\nrawIndexList = indexList.collect{ '\"' + it + '\"'}.join(\",\")\nselectSeqListQuote = selectSequenceList.collect{ '\"' + it + '\"'}.join(\",\")\nalignerListQuote = alignerList.collect{ '\"' + it + '\"'}.join(\",\")\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\n\nmy @header;\nmy @header_antisense;\nmy @header_sense;\nmy %all_files;\nmy %sense_files;\nmy %antisense_files;\n\nmy @mappingList = (!{mappingListQuoteSep});\nmy @rawIndexList = (!{rawIndexList});\nmy @selectSeqList = (!{selectSeqListQuote});\nmy @alignerList = (!{alignerListQuote});\n\nmy %indexHash;\nmy %selectSeqHash;\nmy %alignerHash;\nmy $dedup = \"\";\n@indexHash{@mappingList} = @rawIndexList;\n@selectSeqHash{@mappingList} = @selectSeqList;\n@alignerHash{@mappingList} = @alignerList;\n\nchomp(my $contents = `ls *.bam`);\nmy @files = split(/[\\\\n]+/, $contents);\nforeach my $file (@files){\n        $file=~/(.*)@(.*)_sorted(.*)\\\\.bam/;\n        my $mapper = $1; \n        my $name = $2; ##header\n        #print $3;\n        if ($3 eq \".dedup\"){\n            $dedup = \".dedup\";\n        }\n        if ($name=~/_antisense$/){\n        \tpush(@header_antisense, $name) unless grep{$_ eq $name} @header_antisense; #mapped element header\n        \t$antisense_files{$mapper} .= $file.\" \";\n        }\n        elsif ($name=~/_sense$/){\n        \tpush(@header_sense, $name) unless grep{$_ eq $name} @header_sense; #mapped element header\n        \t$sense_files{$mapper} .= $file.\" \";\n        }\n        else{\n\t\t\tpush(@header, $name) unless grep{$_ eq $name} @header; #mapped element header\n\t        $all_files{$mapper} .= $file.\" \";\n        }\n}\n\nrunCov(\\\\%all_files, \\\\@header, \\\\@indexHash, \"\", $dedup);\nrunCov(\\\\%sense_files, \\\\@header_sense, \\\\@indexHash, \"sense\", $dedup);\nrunCov(\\\\%antisense_files, \\\\@header_antisense, \\\\@indexHash, \"antisense\", $dedup);\n\nsub runCov {\n\tmy ( \\$files, \\$header, \\$indexHash, \\$sense_antisense, \\$dedup) = @_;\n\topen OUT, \">header\".\\$sense_antisense.\".tsv\";\n\tprint OUT join (\"\\\\t\", \"id\",\"len\",@{\\$header}),\"\\\\n\";\n\tclose OUT;\n\tmy $par = \"\";\n\tif ($sense_antisense=~/^sense\\$/){\n      $par = \"-s\";\n    }elsif($sense_antisense=~/^antisense\\$/){\n      $par = \"-S\";\n    }\n\t\n\tforeach my $key (sort keys %{\\$files}) {  \n\t   my $bamFiles = ${\\$files}{$key};\n\t   \n\t   my $prefix = ${indexHash}{$key};\n\t   my $selectedSeq = ${selectSeqHash}{$key};\n\t   my $aligner = ${alignerHash}{$key};\n\t   if ($selectedSeq eq \"genome\"){\n\t   \t  if ($aligner eq \"bowtie\"){\n\t   \t\t$basename = `basename $prefix/*.rev.1.ebwt | cut -d. -f1`;\n\t   \t  } elsif ($aligner eq \"bowtie2\"){\n\t   \t\t$basename = `basename $prefix/*.rev.1.bt2 | cut -d. -f1`;\n\t   \t  } elsif ($aligner eq \"STAR\"){\n\t   \t    $basename = `basename $prefix/*.gtf | cut -d. -f1`;\n\t   \t  }\n\t   \t  $basename =~ s|\\\\s*$||;\n\t   \t  $prefix = $prefix.\"/\".$basename;\n\t   }  elsif($selectedSeq eq \"custom\"){\n\t   \t  if (substr($prefix, 0, length(\"s3\")) eq \"s3\"){\n\t   \t  \t my $filename = (split '/', $prefix)[-1];\n\t   \t  \t $filename =~ s/\\\\.fa//;\n\t   \t  \t $prefix = \"custom_seqs/${key}/${filename}\";\n\t   \t  \t print \"new prefix $prefix\\\\n\";\n\t   \t  }\n       }\n\t   \n\t\tunless (-e $prefix.\".bed\") {\n            print \"2: bed not found run makeBed\\\\n\";\n                if (-e $prefix.\".fa\") {\n                    makeBed($prefix.\".fa\", $key, $prefix.\".bed\");\n                } elsif(-e $prefix.\".fasta\"){\n                    makeBed($prefix.\".fasta\", $key, $prefix.\".bed\");\n                }\n        }\n\t    \n\t\tmy $com =  \"bedtools multicov $par -bams $bamFiles -bed \".$prefix.\".bed > $key${dedup}${sense_antisense}.counts.tmp\\\\n\";\n        print $com;\n        `$com`;\n        my $iniResColumn = int(countColumn($prefix.\".bed\")) + 1;\n\t    `awk -F \\\\\"\\\\\\\\t\\\\\" \\\\'{a=\\\\\"\\\\\";for (i=$iniResColumn;i<=NF;i++){a=a\\\\\"\\\\\\\\t\\\\\"\\\\$i;} print \\\\$4\\\\\"\\\\\\\\t\\\\\"(\\\\$3-\\\\$2)\\\\\"\\\\\"a}\\\\' $key${dedup}${sense_antisense}.counts.tmp> $key${dedup}${sense_antisense}.counts.tsv`;\n\t    `sort -k3,3nr $key${dedup}${sense_antisense}.counts.tsv>$key${dedup}${sense_antisense}.sorted.tsv`;\n        `cat header${sense_antisense}.tsv $key${dedup}${sense_antisense}.sorted.tsv> $key${dedup}${sense_antisense}.counts.tsv`;\n\t}\n}\n\nsub countColumn {\n    my ( \\$file) = @_;\n    open(IN, \\$file);\n    my $line=<IN>;\n    chomp($line);\n    my @cols = split('\\\\t', $line);\n    my $n = @cols;\n    close OUT;\n    return $n;\n}\n\nsub makeBed {\n    my ( \\$fasta, \\$type, \\$bed) = @_;\n    print \"makeBed $fasta\\\\n\";\n    print \"makeBed $bed\\\\n\";\n    open OUT, \">$bed\";\n    open(IN, \\$fasta);\n    my $name=\"\";\n    my $seq=\"\";\n    my $i=0;\n    while(my $line=<IN>){\n        chomp($line);\n        if($line=~/^>(.*)/){\n            $i++ if (length($seq)>0);\n            print OUT \"$name\\\\t1\\\\t\".length($seq).\"\\\\t$name\\\\t0\\\\t+\\\\n\" if (length($seq)>0); \n            $name=\"$1\";\n            $seq=\"\";\n        } elsif($line=~/[ACGTNacgtn]+/){\n            $seq.=$line;\n        }\n    }\n    $name=~s/\\\\r//g;\n    print OUT \"$name\\\\t1\\\\t\".length($seq).\"\\\\t$name\\\\t0\\\\t+\\\\n\" if (length($seq)>0); \n    close OUT;\n}\n\n'''",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "bam_file_0",
+        "label": "bam",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "bam_index_1",
+        "label": "index",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": false
+      },
+      {
+        "key": "bowtieindex_2",
+        "label": "bowtie_index",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": false
+      },
+      {
+        "key": "bowtie2index_3",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      },
+      {
+        "key": "starindex_4",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      },
+      {
+        "key": "commondb_5",
+        "label": "commondb",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.counts.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "bam_file_0",
+        "label": "bam",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "bowtieindex_2",
+        "label": "bowtie_index",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": false
+      },
+      {
+        "key": "bowtie2index_3",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      },
+      {
+        "key": "starindex_4",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      },
+      {
+        "key": "commondb_5",
+        "label": "commondb",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.counts.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

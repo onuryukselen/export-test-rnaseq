@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_Umitools_Summary",
+  "name": "Umitools_Summary",
+  "kind": "process",
+  "summary": "This module will calculate how mapped reads were distributed over genome feature (like CDS exon, 5ÛªUTR exon, 3Ûª UTR exon, Intron, Intergenic regions).",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\n\nmy @header;\nmy %all_files;\nmy %tsv;\nmy %tsvDetail;\nmy %headerHash;\nmy %headerText;\nmy %headerTextDetail;\n\nmy $i = 0;\nchomp( my $contents = `ls *.log` );\n\nmy @files = split( /[\\\\n]+/, $contents );\nforeach my $file (@files) {\n    $i++;\n    my $mapOrder = \"1\";\n    if ($file =~ /(.*)\\\\.umitools\\\\.log/){\n        $file =~ /(.*)\\\\.umitools\\\\.log/;\n        my $mapper   = \"umitools\";\n        my $name = $1;    ##sample name\n        push( @header, $mapper );\n        my $in;\n        my $out;\n        my $dedupout;\n        chomp( $in =`cat $file | grep 'INFO Input Reads:' | awk '{sum=\\\\$6} END {print sum}'` );\n        chomp( $out =`cat $file | grep 'INFO Reads output:' | awk '{sum=\\\\$6} END {print sum}'` );\n        my $deduplog = $name.\".dedup.log\";\n        $headerHash{$mapOrder} = $mapper;\n        if (-e $deduplog) {\n            print \"dedup log found\\\\n\";\n            chomp( $dedupout =`cat $deduplog | grep '$name' | awk '{sum=\\\\$3} END {print sum}'` );\n            $tsv{$name}{$mapper} = [ $in, $out, $dedupout];\n            $headerText{$mapOrder} = [ \"Total Reads\", \"Reads After Umiextract\", \"Reads After Deduplication\" ]; \n        } else {\n            $tsv{$name}{$mapper} = [ $in, $out ];\n            $headerText{$mapOrder} = [ \"Total Reads\", \"Reads After Umiextract\" ]; \n        }\n        \n        \n    }\n}\n\nmy @mapOrderArray = ( keys %headerHash );\nmy @sortedOrderArray = sort { $a <=> $b } @mapOrderArray;\n\nmy $summary          = \"umitools_summary.tsv\";\nwriteFile( $summary,          \\\\%headerText,       \\\\%tsv );\n\nsub writeFile {\n    my $summary    = $_[0];\n    my %headerText = %{ $_[1] };\n    my %tsv        = %{ $_[2] };\n    open( OUT, \">$summary\" );\n    print OUT \"Sample\\\\t\";\n    my @headArr = ();\n    for my $mapOrder (@sortedOrderArray) {\n        push( @headArr, @{ $headerText{$mapOrder} } );\n    }\n    my $headArrAll = join( \"\\\\t\", @headArr );\n    print OUT \"$headArrAll\\\\n\";\n\n    foreach my $name ( keys %tsv ) {\n        my @rowArr = ();\n        for my $mapOrder (@sortedOrderArray) {\n            push( @rowArr, @{ $tsv{$name}{ $headerHash{$mapOrder} } } );\n        }\n        my $rowArrAll = join( \"\\\\t\", @rowArr );\n        print OUT \"$name\\\\t$rowArrAll\\\\n\";\n    }\n    close(OUT);\n}\n\n'''",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "log_file_0",
+        "label": "logfile",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"umitools_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "log_file_0",
+        "label": "logfile",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"umitools_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

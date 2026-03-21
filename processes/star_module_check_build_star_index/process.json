@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "alias": "STAR_Module_Check_Build_STAR_Index",
+  "name": "Check_Build_STAR_Index",
+  "kind": "process",
+  "summary": null,
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nbuild_STAR_index == true && ((params.run_STAR && (params.run_STAR == \"yes\")) || !params.run_STAR)\n\nscript:\nstar_build_parameters = \"--runThreadN 16\" //* @input @description:\"star build parameters\" \nindex_dir = \"\"\nif (params.star_index.indexOf('/') > -1 && params.star_index.indexOf('s3://') < 0){\n\tindex_dir  = file(params.star_index).getParent()\n}\nnewDirName = \"STARIndex\" \n\n// custom parameter defined in conf/base.config file\nSTAR_custom_build_parameter = params.STAR_custom_build_parameter ?  params.STAR_custom_build_parameter : \"\"\n\"\"\"\nif [ ! -e \"${params.star_index}/SA\" ] ; then\n    echo \"STAR index not found\"\n    mkdir -p $newDirName \n    STAR --runMode genomeGenerate ${star_build_parameters} ${STAR_custom_build_parameter} --genomeDir $newDirName --genomeFastaFiles ${genome} --sjdbGTFfile ${gtf}\n\tif [ \"${index_dir}\" != \"\" ] ; then\n\t\tmkdir -p ${index_dir}\n\t\tcp -R $newDirName  ${params.star_index}\n\tfi\nelse \n\tln -s ${params.star_index} STARIndex\nfi\n\n\"\"\"\n\n\n\n",
+      "header": "//If you're using custom genome and gtf please enable build_STAR_index option.\nbuild_STAR_index = true //* @checkbox @description:\"\" \n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 16\n    $MEMORY = 64\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "starindex_0",
+        "label": "\"STARIndex\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "starindex_0",
+        "label": "\"STARIndex\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      }
+    ]
+  }
+}

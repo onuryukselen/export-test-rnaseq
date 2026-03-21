@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_FastQC",
+  "name": "FastQC",
+  "kind": "process",
+  "summary": "FastQC provides a simple way to do quality control checks on raw sequencing data from high throughput sequencing pipelines.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "errorStrategy 'retry'\nmaxRetries 3\n\nwhen:\n(params.run_FastQC && (params.run_FastQC == \"yes\"))\n\nscript:\nnameAll = reads.toString()\nif (nameAll.contains('.gz')) {\n    file =  nameAll - '.gz' - '.gz'\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    file =  nameAll \n    runGzip = ''\n}\n\"\"\"\n${runGzip}\nfastqc ${file} \nmkdir reads\nmv ${file} reads/.\n\"\"\"",
+      "header": "\n",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "fastqcout_0",
+        "label": "'*.{html,zip}'",
+        "identifier": "FastQCout",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(\"reads/*\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "fastqcout_0",
+        "label": "'*.{html,zip}'",
+        "identifier": "FastQCout",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      }
+    ]
+  }
+}

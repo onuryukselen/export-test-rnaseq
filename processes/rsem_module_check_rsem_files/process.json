@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_check_RSEM_files",
+  "name": "check_RSEM_files",
+  "kind": "process",
+  "summary": "This process checks the conditions for executing the RSEM analysis and performs a check on the availability of RSEM files based on the specified reference type (Bowtie, Bowtie2, STAR). It utilizes the pathChecker function to obtain a command (cmd) for running RSEM analysis.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nwhen:\n(params.run_RSEM && (params.run_RSEM == \"yes\")) || !params.run_RSEM\n\nscript:\nRSEM_reference_type = ''\nif (params.RSEM && params.RSEM.RSEM_reference_type){\n\tRSEM_reference_type = params.RSEM.RSEM_reference_type\t\t\n} else if (params.RSEM_module_RSEM && params.RSEM_module_RSEM.RSEM_reference_type){\n\tRSEM_reference_type = params.RSEM_module_RSEM.RSEM_reference_type\n}\n\nif (RSEM_reference_type == 'bowtie'){\n\tsystemInput = params.rsem_ref_using_bowtie_index\n} else if (RSEM_reference_type == 'bowtie2'){\n\tsystemInput = params.rsem_ref_using_bowtie2_index\n} else if (RSEM_reference_type == 'star'){\n\tsystemInput = params.rsem_ref_using_star_index\n}\t\n\n\t\n(cmd, rsem2) = pathChecker(rsem, systemInput, \"folder\")\n\"\"\"\n$cmd\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "rsem",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "\"*/${rsem2}\"",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "rsem",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "\"*/${rsem2}\"",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": true
+      }
+    ]
+  }
+}

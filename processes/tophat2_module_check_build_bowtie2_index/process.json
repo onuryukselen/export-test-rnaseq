@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "alias": "Tophat2_Module_Check_Build_Bowtie2_Index",
+  "name": "Check_Build_Bowtie2_Index",
+  "kind": "process",
+  "summary": "This module will calculate how mapped reads were distributed over genome feature (like CDS exon, 5ÛªUTR exon, 3Ûª UTR exon, Intron, Intergenic regions).",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nbuild_Bowtie2_index == true && ((params.run_Tophat && (params.run_Tophat == \"yes\")) || !params.run_Tophat)\n\nscript:\nbasename = genome.baseName\nindex_dir = \"\"\nif (params.bowtie2_index.indexOf('/') > -1 && params.bowtie2_index.indexOf('s3://') < 0){\n\tindex_dir  = file(params.bowtie2_index).getParent()\n}\nindex = \"Bowtie2Index\" \n\n\"\"\"\nif [ ! -e \"${index_dir}/${basename}.rev.1.bt2\" ] ; then\n    echo \"${index_dir}/${basename}.rev.1.bt2 Bowtie2 index not found\"\n    \n    mkdir -p $index && mv $genome $gtf $index/. && cd $index\n    bowtie2-build ${bowtie2_build_parameters} ${genome} ${basename}\n    if [ \"${index_dir}\" != \"\" ] ; then\n    \tcd ..\n\t\tmkdir -p ${index_dir}\n\t\tcp -R -n $index  ${index_dir}\n\tfi\nelse \n\tln -s ${index_dir} $index\nfi\n\"\"\"\n\n\n",
+      "header": "build_Bowtie2_index = false //* @checkbox @description:\"If you're using custom genome and gtf please enable build_Bowtie2_index option.\" \nbowtie2_build_parameters = \"\" //* @input\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 30\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffilepath_1",
+        "label": "gtf",
+        "identifier": "gtfFilePath",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "\"$index\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [],
+    "usedOutputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "\"$index\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      }
+    ]
+  }
+}

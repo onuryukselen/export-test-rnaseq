@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_Adapter_Removal_Summary",
+  "name": "Adapter_Removal_Summary",
+  "kind": "process",
+  "summary": "Generate a summary of Kallisto alignment results, including total reads, pseudoaligned reads, and uniquely mapped reads.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\n\nmy @header;\nmy %all_files;\nmy %tsv;\nmy %tsvDetail;\nmy %headerHash;\nmy %headerText;\nmy %headerTextDetail;\n\nmy $i = 0;\nchomp( my $contents = `ls *.log` );\n\nmy @files = split( /[\\\\n]+/, $contents );\nforeach my $file (@files) {\n    $i++;\n    my $mapOrder = \"1\";\n    if ($file =~ /(.*)\\\\.fastx\\\\.log/){\n        $file =~ /(.*)\\\\.fastx\\\\.log/;\n        my $mapper   = \"fastx\";\n        my $name = $1;    ##sample name\n        push( @header, $mapper );\n\n        my $in;\n        my $out;\n        my $tooshort;\n        my $adapteronly;\n        my $noncliped;\n        my $Nreads;\n\n        chomp( $in =`cat $file | grep 'Input:' | awk '{sum+=\\\\$2} END {print sum}'` );\n        chomp( $out =`cat $file | grep 'Output:' | awk '{sum+=\\\\$2} END {print sum}'` );\n        chomp( $tooshort =`cat $file | grep 'too-short reads' | awk '{sum+=\\\\$2} END {print sum}'`);\n        chomp( $adapteronly =`cat $file | grep 'adapter-only reads' | awk '{sum+=\\\\$2} END {print sum}'`);\n        chomp( $noncliped =`cat $file | grep 'non-clipped reads.' | awk '{sum+=\\\\$2} END {print sum}'`);\n        chomp( $Nreads =`cat $file | grep 'N reads.' | awk '{sum+=\\\\$2} END {print sum}'` );\n\n        $tsv{$name}{$mapper} = [ $in, $out ];\n        $headerHash{$mapOrder} = $mapper;\n        $headerText{$mapOrder} = [ \"Total Reads\", \"Reads After Adapter Removal\" ];\n        $tsvDetail{$name}{$mapper} = [ $in, $tooshort, $adapteronly, $noncliped, $Nreads, $out ];\n        $headerTextDetail{$mapOrder} = [\"Total Reads\",\"Too-short reads\",\"Adapter-only reads\",\"Non-clipped reads\",\"N reads\",\"Reads After Adapter Removal\"];\n    } elsif ($file =~ /(.*)\\\\.trimmomatic\\\\.log/){\n        $file =~ /(.*)\\\\.trimmomatic\\\\.log/;\n        my $mapper   = \"trimmomatic\";\n        my $name = $1;    ##sample name\n        push( @header, $mapper );\n        \n        my $in;\n        my $out;\n\n        if ( \"!{mate}\" eq \"pair\"){\n            chomp( $in =`cat $file | grep 'Input Read Pairs:' | awk '{sum+=\\\\$4} END {print sum}'` );\n            chomp( $out =`cat $file | grep 'Input Read Pairs:' | awk '{sum+=\\\\$7} END {print sum}'` );\n        } else {\n            chomp( $in =`cat $file | grep 'Input Reads:' | awk '{sum+=\\\\$3} END {print sum}'` );\n            chomp( $out =`cat $file | grep 'Input Reads:' | awk '{sum+=\\\\$5} END {print sum}'` );\n        }\n        \n\n\n        $tsv{$name}{$mapper} = [ $in, $out ];\n        $headerHash{$mapOrder} = $mapper;\n        $headerText{$mapOrder} = [ \"Total Reads\", \"Reads After Adapter Removal\" ];\n        \n    }\n    \n}\n\nmy @mapOrderArray = ( keys %headerHash );\nmy @sortedOrderArray = sort { $a <=> $b } @mapOrderArray;\n\nmy $summary          = \"adapter_removal_summary.tsv\";\nmy $detailed_summary = \"adapter_removal_detailed_summary.tsv\";\nwriteFile( $summary,          \\\\%headerText,       \\\\%tsv );\nif (%headerTextDetail){\n    writeFile( $detailed_summary, \\\\%headerTextDetail, \\\\%tsvDetail );  \n}\n\nsub writeFile {\n    my $summary    = $_[0];\n    my %headerText = %{ $_[1] };\n    my %tsv        = %{ $_[2] };\n    open( OUT, \">$summary\" );\n    print OUT \"Sample\\\\t\";\n    my @headArr = ();\n    for my $mapOrder (@sortedOrderArray) {\n        push( @headArr, @{ $headerText{$mapOrder} } );\n    }\n    my $headArrAll = join( \"\\\\t\", @headArr );\n    print OUT \"$headArrAll\\\\n\";\n\n    foreach my $name ( keys %tsv ) {\n        my @rowArr = ();\n        for my $mapOrder (@sortedOrderArray) {\n            push( @rowArr, @{ $tsv{$name}{ $headerHash{$mapOrder} } } );\n        }\n        my $rowArrAll = join( \"\\\\t\", @rowArr );\n        print OUT \"$name\\\\t$rowArrAll\\\\n\";\n    }\n    close(OUT);\n}\n\n'''",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "log_file_0",
+        "label": "logfile",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"adapter_removal_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfile_1",
+        "label": "\"adapter_removal_detailed_summary.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "log_file_0",
+        "label": "logfile",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"adapter_removal_summary.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfile_1",
+        "label": "\"adapter_removal_detailed_summary.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": true
+      }
+    ]
+  }
+}

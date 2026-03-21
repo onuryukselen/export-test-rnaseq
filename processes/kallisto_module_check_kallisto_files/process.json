@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "Kallisto_module_check_kallisto_files",
+  "name": "check_kallisto_files",
+  "kind": "process",
+  "summary": "This process checks to see if Kallisto files can be found in the index they're supposed to be in.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nwhen:\n(params.run_Kallisto && (params.run_Kallisto == \"yes\")) || !params.run_Kallisto\n\nscript:\n(cmd, kallisto2) = pathChecker(kallisto, params.kallisto_index, \"file\")\n\"\"\"\n$cmd\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "kallisto",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "\"*/${kallisto2}\"",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "kallisto",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "kallisto_index_0",
+        "label": "\"*/${kallisto2}\"",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_Kallisto_RSeQC",
+  "name": "RSeQC",
+  "kind": "process",
+  "summary": "This module will calculate how mapped reads were distributed over genome feature (like CDS exon, 5’UTR exon, 3’ UTR exon, Intron, Intergenic regions).",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "when:\n(params.run_RSeQC && (params.run_RSeQC == \"yes\")) || !params.run_RSeQC\n\nscript:\n\"\"\"\nmkdir result\nread_distribution.py  -i ${bam} -r ${bed}> result/RSeQC.${name}.out\n\"\"\"",
+      "header": "params.bed = \"\" //* @input\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 32\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "bed_1",
+        "label": "bed",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "\"result/*.out\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "bed_1",
+        "label": "bed",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "\"result/*.out\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      }
+    ]
+  }
+}

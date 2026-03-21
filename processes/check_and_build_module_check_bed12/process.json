@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "alias": "Check_and_Build_Module_Check_BED12",
+  "name": "Check_BED12",
+  "kind": "process",
+  "summary": "run GTF2BED12",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nparams.run_Download_Genomic_Sources == \"yes\"\n\nscript:\ngtfName  = gtf.baseName\nbeddir = \"\"\nif (params.bed.indexOf('/') > -1){\n\tbeddir  = params.bed.substring(0, params.bed.lastIndexOf('/')) \n}\n\"\"\"\n\nif [ ! -e \"${params.bed}\" ] ; then\n    echo \"${params.bed} not found\"\n    perl ${params.gtf2bed_path} $gtf > ${gtfName}.bed\nelse \n\tcp -n ${params.bed} ${gtfName}.bed\nfi\nif [ \"${beddir}\" != \"\" ] ; then\n\tmkdir -p ${beddir}\n\tcp -n ${gtfName}.bed ${params.bed} \nfi\n\"\"\"\n\n\n\n",
+      "header": "params.gtf2bed_path = \"\" //* @input\nparams.bed = \"\" //* @input",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "gtffilepath_0",
+        "label": "gtf",
+        "identifier": "gtfFilePath",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bed_0",
+        "label": "\"${gtfName}.bed\"",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [],
+    "usedOutputs": []
+  }
+}

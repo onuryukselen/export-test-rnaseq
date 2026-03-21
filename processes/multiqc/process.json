@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "alias": "MultiQC",
+  "name": "MultiQC",
+  "kind": "process",
+  "summary": "run multiqc to create summary plots",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "errorStrategy 'ignore'\n\nscript:\nmultiqc_parameters = \"\" //* @input @description:\"optional multiqc parameters\"\n\"\"\"\nmultiqc ${multiqc_parameters} -e general_stats -d -dd 2 .\n\"\"\"",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletxt_0",
+        "label": "\"tophat/*\"",
+        "identifier": "outputFileTxt",
+        "qualifier": "file",
+        "fileType": "txt",
+        "optional": false
+      },
+      {
+        "key": "rsemout_1",
+        "label": "\"rsem/*\"",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_2",
+        "label": "\"star/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfiletsv_3",
+        "label": "\"hisat/*\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputhtml_4",
+        "label": "\"fastqc/*\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      },
+      {
+        "key": "bowout_5",
+        "label": "\"sequential_mapping/*\"",
+        "identifier": "bowout",
+        "qualifier": "file",
+        "fileType": "bow",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_6",
+        "label": "\"rseqc_tophat/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_7",
+        "label": "\"rseqc_rsem/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_8",
+        "label": "\"rseqc_star/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_9",
+        "label": "\"rseqc_hisat/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "resultsdir_10",
+        "label": "\"macs/*\"",
+        "identifier": "resultsdir",
+        "qualifier": "file",
+        "fileType": "results",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_11",
+        "label": "\"rseqc_bowtie/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "bowout_12",
+        "label": "\"bowtie/*\"",
+        "identifier": "bowout",
+        "qualifier": "file",
+        "fileType": "bow",
+        "optional": false
+      },
+      {
+        "key": "outputdir_13",
+        "label": "\"kallisto/*\"",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_14",
+        "label": "\"rseqc_kallisto/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputhtml_15",
+        "label": "\"after_adapter_removal/*\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      },
+      {
+        "key": "outputdir_16",
+        "label": "\"salmon/*\"",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "outputdir_17",
+        "label": "\"salmon_bam_count/*\"",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputhtml_0",
+        "label": "\"multiqc_report.html\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletxt_0",
+        "label": "\"tophat/*\"",
+        "identifier": "outputFileTxt",
+        "qualifier": "file",
+        "fileType": "txt",
+        "optional": false
+      },
+      {
+        "key": "rsemout_1",
+        "label": "\"rsem/*\"",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_2",
+        "label": "\"star/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputhtml_4",
+        "label": "\"fastqc/*\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      },
+      {
+        "key": "bowout_5",
+        "label": "\"sequential_mapping/*\"",
+        "identifier": "bowout",
+        "qualifier": "file",
+        "fileType": "bow",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_14",
+        "label": "\"rseqc_kallisto/*\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputhtml_15",
+        "label": "\"after_adapter_removal/*\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputhtml_0",
+        "label": "\"multiqc_report.html\"",
+        "identifier": "outputHTML",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Download_build_sequential_mapping_indexes",
+  "name": "Download_build_sequential_mapping_indexes",
+  "kind": "process",
+  "summary": "This process checks if the sequential mapping indexes need to be downloaded and builts. It downloads and builds Bowtie2, Bowtie, and STAR indexes using the specified parameters and handles the necessary directory management for the indexes.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\ndownload_build_sequential_mapping_indexes == true && params.run_Sequential_Mapping == \"yes\"\n\nscript:\nslashCount = params.commondb_source.count(\"/\")\ncutDir = slashCount - 3;\ncommondbSource = !file(\"${params.commondb}\").exists() ? params.commondb_source : params.commondb\ncommondbName = \"commondb\"\ninputName = file(\"${params.commondb}\").getName().toString()\n\nselectedSeqList = params.Sequential_Mapping_Module_Sequential_Mapping._select_sequence\nalignerList = params.Sequential_Mapping_Module_Sequential_Mapping._aligner\ngenomeIndexes = selectedSeqList.findIndexValues { it ==~ /genome/ }\nbuildBowtieIndex = alignerList[genomeIndexes].contains(\"bowtie\")\nbuildBowtie2Index = alignerList[genomeIndexes].contains(\"bowtie2\")\nbuildSTARIndex = alignerList[genomeIndexes].contains(\"STAR\")\n\nbasename = genome.baseName\nbowtie2Index = \"Bowtie2Index\" \nbowtieIndex = \"BowtieIndex\" \nstarIndex = \"STARIndex\"\nbowtie_index_dir = \"\"\nbowtie2_index_dir = \"\"\nstar_index_dir = \"\"\nif (params.bowtie_index.indexOf('/') > -1 && params.bowtie_index.indexOf('s3://') < 0){\n\tbowtie_index_dir  = params.bowtie_index.substring(0, params.bowtie_index.lastIndexOf('/')) \n}\nif (params.bowtie2_index.indexOf('/') > -1 && params.bowtie2_index.indexOf('s3://') < 0){\n\tbowtie2_index_dir  = params.bowtie2_index.substring(0, params.bowtie2_index.lastIndexOf('/')) \n}\nif (params.star_index.indexOf('/') > -1 && params.star_index.indexOf('s3://') < 0){\n\tstar_index_dir  = params.star_index.substring(0, params.star_index.lastIndexOf('/')) \n}\n\n\"\"\"\nif [ ! -e \"${params.commondb}\" ] ; then\n    echo \"${params.commondb} not found\"\n\tif [[ \"${params.commondb_source}\" =~ \"s3\" ]]; then\n\t\techo \"Downloading s3 path from ${params.commondb_source}\"\n\t\taws s3 cp --recursive ${params.commondb_source} ${workDir}/${commondbName} && ln -s ${workDir}/${commondbName} ${commondbName}\n\telif [[ \"${params.commondb_source}\" =~ \"gs\" ]]; then\n\t\techo \"Downloading gs path from ${params.commondb_source}\"\n\t\tgsutil cp -r ${params.commondb_source} ${workDir}/. && ln -s ${workDir}/${commondbName} ${commondbName}\n\telse\n\t\techo \"Downloading commondb with wget\"\n\t\twget --no-check-certificate --secure-protocol=TLSv1 -l inf -nc -nH --cut-dirs=$cutDir -R 'index.html*' -r --no-parent --directory-prefix=\\$PWD/${commondbName} ${params.commondb_source}\n\tfi\n\nelse \n\tln -s ${params.commondb} ${commondbName}\nfi\n\n\nif [ \"${buildBowtie2Index}\" == \"true\" ]; then\n\tif [ ! -e \"${bowtie2_index_dir}/${basename}.rev.1.bt2\" ] ; then\n    \techo \"${bowtie2_index_dir}/${basename}.rev.1.bt2 Bowtie2 index not found\"\n    \tmkdir -p $bowtie2Index && cp $genome $gtf $bowtie2Index/. && cd $bowtie2Index\n    \tbowtie2-build ${genome} ${basename}\n    \tcd ..\n    \tif [ \"${bowtie2_index_dir}\" != \"\" ] ; then\n\t\t\tmkdir -p ${bowtie2_index_dir}\n\t\t\tcp -R -n $bowtie2Index  ${bowtie2_index_dir}\n\t\tfi\n\telse \n\t\tln -s ${bowtie2_index_dir} $bowtie2Index\n\tfi\nfi\n\nif [ \"${buildBowtieIndex}\" == \"true\" ]; then\n\tif [ ! -e \"${bowtie_index_dir}/${basename}.rev.2.ebwt\" ] ; then\n    \techo \"${bowtie_index_dir}/${basename}.rev.2.ebwt Bowtie index not found\"\n    \tmkdir -p $bowtieIndex && cp $genome $gtf $bowtieIndex/. && cd $bowtieIndex\n    \tbowtie-build ${genome} ${basename}\n    \tcd ..\n    \tif [ \"${bowtie_index_dir}\" != \"\" ] ; then\n\t\t\tmkdir -p ${bowtie_index_dir}\n\t\t\tcp -R -n $bowtieIndex  ${bowtie_index_dir}\n\t\tfi\n\telse \n\t\tln -s ${bowtie_index_dir} $bowtieIndex\n\tfi\nfi \n\nif [ \"${buildSTARIndex}\" == \"true\" ]; then\n\tif [ ! -e \"${params.star_index}/SA\" ] ; then\n    \techo \"STAR index not found\"\n    \tmkdir -p $starIndex \n    \tSTAR --runMode genomeGenerate --genomeDir $starIndex --genomeFastaFiles ${genome} --sjdbGTFfile ${gtf}\n\t\tif [ \"${star_index_dir}\" != \"\" ] ; then\n\t\t\tmkdir -p ${star_index_dir}\n\t\t\tcp -R $starIndex  ${params.star_index}\n\t\tfi\n\telse \n\t\tln -s ${params.star_index} $starIndex\n\tfi\nfi\n\"\"\"\n\n\n\n",
+      "header": "download_build_sequential_mapping_indexes = false //* @checkbox  @description:\"Download indexes from commondb_source.\"\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 50\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "commondb_0",
+        "label": "\"${commondbName}\"",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "\"${bowtieIndex}\"",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "\"${bowtie2Index}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "\"${starIndex}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "commondb_0",
+        "label": "\"${commondbName}\"",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "\"${bowtieIndex}\"",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "\"${bowtie2Index}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "\"${starIndex}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  }
+}

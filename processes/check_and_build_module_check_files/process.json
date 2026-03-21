@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "alias": "Check_and_Build_Module_check_files",
+  "name": "check_files",
+  "kind": "process",
+  "summary": "Checks if the specified files (gtf, genome, genomeSizes, and bed) exist. Provides the corresponding file paths and their existence status.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nscript:\n(cmd1, gtf2) = pathChecker(gtf, params.gtf, \"file\")\n(cmd2, genome2) = pathChecker(genome, params.genome, \"file\")\n(cmd3, genomeSizes2) = pathChecker(genomeSizes, params.genome_sizes, \"file\")\n(cmd4, bed2) = pathChecker(bed, params.bed, \"file\")\n\"\"\"\n$cmd1\n$cmd2\n$cmd3\n$cmd4\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "gtffile_0",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": true
+      },
+      {
+        "key": "genome_1",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": true
+      },
+      {
+        "key": "genomesizes_2",
+        "label": "genomeSizes",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": true
+      },
+      {
+        "key": "bed_3",
+        "label": "bed",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "gtffile_0",
+        "label": "\"*/${gtf2}\"",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": true
+      },
+      {
+        "key": "genome_1",
+        "label": "\"*/${genome2}\"",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": true
+      },
+      {
+        "key": "genomesizes_2",
+        "label": "\"*/${genomeSizes2}\"",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": true
+      },
+      {
+        "key": "bed_3",
+        "label": "\"*/${bed2}\"",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "gtffile_0",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": true
+      },
+      {
+        "key": "genome_1",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": true
+      },
+      {
+        "key": "genomesizes_2",
+        "label": "genomeSizes",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": true
+      },
+      {
+        "key": "bed_3",
+        "label": "bed",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "gtffile_0",
+        "label": "\"*/${gtf2}\"",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": true
+      },
+      {
+        "key": "genome_1",
+        "label": "\"*/${genome2}\"",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": true
+      },
+      {
+        "key": "genomesizes_2",
+        "label": "\"*/${genomeSizes2}\"",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": true
+      },
+      {
+        "key": "bed_3",
+        "label": "\"*/${bed2}\"",
+        "identifier": "bed",
+        "qualifier": "file",
+        "fileType": "bed",
+        "optional": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Sequential_Mapping",
+  "name": "Sequential_Mapping",
+  "kind": "process",
+  "summary": "Create a Seurat Object and aggregate multiple samples into one object",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "errorStrategy 'retry'\n\nwhen:\nparams.run_Sequential_Mapping == \"yes\"\n\nscript:\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\ndef file2;\n\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file1 =  nameArray[0] - '.gz' \n    if (mate == \"pair\") {file2 =  nameArray[1] - '.gz'}\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file1 =  nameArray[0]\n    if (mate == \"pair\") {file2 =  nameArray[1]}\n    runGzip = ''\n}\n\nremove_duplicates = \"no\" //* @dropdown @description:\"Duplicates (both PCR and optical) will be removed from alignment file (bam) and separate count table will be created for comparison\" @title:\"General Mapping Options\" @options:{\"yes\",\"no\"}\nremove_duplicates_based_on_UMI_after_mapping = \"no\" //* @dropdown @description:\"UMI extract process should have executed before this step. Read headers should have UMI tags which are separated with underscore.(eg. NS5HGY:2:11_GTATAACCTT)\" @options:{\"yes\",\"no\"}\ncreate_bigWig = \"no\" //* @dropdown @options:\"yes\",\"no\" @description:\"Create bigWig file for IGV\"\nremove_previous_reads = \"false\" //* @checkbox @description:\"After successful completion of the sequential mapping, previous reads will be removed to save space. However, this might affect resume functionality.\"\n\n\"\"\"\n#!/bin/bash\nmkdir reads final_reads bowfiles\nworkflowWorkDir=\\$(cd ../../ && pwd)\necho \"INFO: workflowWorkDir: \\${workflowWorkDir}\"\nif [ -n \"${mappingList}\" ]; then\n    $runGzip\n    #rename files to standart format\n    if [ \"${mate}\" == \"pair\" ]; then\n        mv $file1 ${name}.1.fastq 2>/dev/null\n        mv $file2 ${name}.2.fastq 2>/dev/null\n        mv ${name}.1.fastq ${name}.2.fastq reads/.\n    else\n        mv $file1 ${name}.fastq 2>/dev/null\n        mv ${name}.fastq reads/.\n    fi\n    #sequential mapping\n    k=0\n    prev=\"reads\"\n    IFS=',' read -r -a selectSeqListAr <<< \"${selectSequencesList}\"\n    IFS=',' read -r -a paramsListAr <<< \"${paramsList}\" #create comma separated array \n    IFS=',' read -r -a filtersListAr <<< \"${filtersList}\"\n    IFS=',' read -r -a indexesListAr <<< \"${indexesList}\"\n    IFS=',' read -r -a alignersListAr <<< \"${alignersList}\"\n    IFS=',' read -r -a senseListAr <<< \"${senseList}\"\n    wrkDir=\\$(pwd)\n    startDir=\\$(pwd)\n    echo \"INFO: wrkDir: \\${wrkDir}\"\n    echo \"INFO: startDir: \\${startDir}\"\n    for rna_set in ${mappingList}\n    do\n        ((k++))\n        printf -v k2 \"%02d\" \"\\$k\" #turn into two digit format\n        mkdir -p \\${rna_set}/unmapped\n        cd \\$rna_set\n        ## create link of the target file to prevent \"too many symlinks error\"\n        for r in \\${startDir}/\\${prev}/*; do\n            targetRead=\\$(readlink -e \\$r)\n            rname=\\$(basename \\$r)\n            echo \"INFO: ln -s \\$targetRead \\$rname\"\n            ln -s \\$targetRead \\$rname\n        done\n        basename=\"\"\n        genomeDir=\"\\${startDir}/\\${indexesListAr[\\$k-1]}\"\n        \n        if [[ \\${indexesListAr[\\$k-1]} == s3* ]]; then\n        \ts3dir=\\$(echo \\${indexesListAr[\\$k-1]} | sed 's|\\\\(.*\\\\)/.*|\\\\1|' | sed 's![^/]\\$!&/!')\n        \ts3file=\\$(echo \\${indexesListAr[\\$k-1]} | sed 's|.*\\\\/||')\n        \t# Remove fa/fasta suffix if it exists\n        \ts3file=\"\\${s3file%.fa}\"\n        \ts3file=\"\\${s3file%.fasta}\"\n        \techo \"INFO: s3dir: \\$s3dir\" \n        \techo \"INFO: s3file: \\$s3file\" \n        \techo \"INFO: rna_set: \\$rna_set\" \n        \taws s3 cp --recursive \\${s3dir} \\${startDir}/custom_seqs/\\${rna_set}\n        \tgenomeDir=\"\\${startDir}/custom_seqs/\\${rna_set}\"\n        \tindexesListAr[\\$k-1]=\"\\${startDir}/custom_seqs/\\${rna_set}/\\${s3file}\"\n        fi\n        \n        if [ \"\\${selectSeqListAr[\\$k-1]}\" == \"genome\" ]; then\n        \twrkDir=\"\\${startDir}\"\n        \tif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n        \t\tbasename=\"/\\$(basename \\${startDir}/\\${indexesListAr[\\$k-1]}/*.rev.1.ebwt | cut -d. -f1)\"\n        \telif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ]; then\n        \t\tbasename=\"/\\$(basename \\${startDir}/\\${indexesListAr[\\$k-1]}/*.rev.1.bt2 | cut -d. -f1)\"\n        \telif [ \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ]; then\n        \t\tbasename=\"/\\$(basename \\${startDir}/\\${indexesListAr[\\$k-1]}/*.gtf | cut -d. -f1)\"\n        \tfi\n        elif [ \"\\${selectSeqListAr[\\$k-1]}\" == \"custom\" ] ; then\n        \twrkDir=\"\"\n        else\n        \twrkDir=\"\\${startDir}\"\n        fi\n        echo \"INFO: basename: \\$basename\"\n        echo \"INFO: genomeDir: \\$genomeDir\"\n        echo \"INFO: check bowtie index: \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.rev.1.ebwt\"\n        echo \"INFO: check bowtie2 index: \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.bt2\"\n        echo \"INFO: check star index: \\${genomeDir}/SAindex\"\n        if [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.rev.1.ebwt\" -o -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.bt2\" -o  -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fa\"  -o  -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fasta\"  -o  -e \"\\${genomeDir}/SAindex\" ]; then\n            if [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fa\" ] ; then\n                fasta=\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fa\n            elif [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fasta\" ] ; then\n                fasta=\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fasta\n            fi\n            echo \"INFO: fasta: \\$fasta\"\n            if [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.bt2\" -a \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ] ; then\n                echo \"INFO: \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.bt2 Bowtie2 index found.\"\n            elif [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.ebwt\" -a \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ] ; then\n                echo \"INFO: \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.1.ebwt Bowtie index found.\"\n            elif [ -e \"\\$genomeDir/SAindex\" -a \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ] ; then\n                echo \"INFO: \\$genomeDir/SAindex STAR index found.\"\n            elif [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fa\" -o  -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.fasta\" ] ; then\n                if [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ]; then\n                    bowtie2-build \\$fasta \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}\n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ]; then\n                    if [ -e \"\\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.gtf\" ]; then\n                        STAR --runMode genomeGenerate --genomeDir \\$genomeDir --genomeFastaFiles \\$fasta --sjdbGTFfile \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.gtf --genomeSAindexNbases 5\n                    else\n                        echo \"WARNING: \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}.gtf not found. STAR index is not generated.\"\n                    fi\n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n                    bowtie-build \\$fasta \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}\n                fi\n            fi\n                \n            if [ \"${mate}\" == \"pair\" ]; then\n                if [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ]; then\n                    bowtie2 \\${paramsListAr[\\$k-1]} -x \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename} --no-unal --un-conc unmapped/${name}.unmapped.fastq -1 ${name}.1.fastq -2 ${name}.2.fastq --al-conc ${name}.fq.mapped -S \\${rna_set}_${name}_alignment.sam 2>&1 | tee \\${k2}_${name}.bow_\\${rna_set}\n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ]; then\n                    STAR \\${paramsListAr[\\$k-1]}  --genomeDir \\$genomeDir --readFilesIn ${name}.1.fastq ${name}.2.fastq --outSAMtype SAM  --outFileNamePrefix ${name}.star --outReadsUnmapped Fastx\n                    mv ${name}.starAligned.out.sam \\${rna_set}_${name}_alignment.sam\n                    mv ${name}.starUnmapped.out.mate1 unmapped/${name}.unmapped.1.fastq\n                    mv ${name}.starUnmapped.out.mate2 unmapped/${name}.unmapped.2.fastq\n                    mv ${name}.starLog.final.out \\${k2}_${name}.star_\\${rna_set}\n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n                    bowtie \\${paramsListAr[\\$k-1]}   \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}  --un  unmapped/${name}.unmapped.fastq -1 ${name}.1.fastq -2 ${name}.2.fastq -S  \\${rna_set}_${name}_alignment.sam 2>&1 | tee \\${k2}_${name}.bow1_\\${rna_set}  \n                    mv unmapped/${name}.unmapped_1.fastq unmapped/${name}.unmapped.1.fastq\n                    mv unmapped/${name}.unmapped_2.fastq unmapped/${name}.unmapped.2.fastq\n                fi\n            else\n                if [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ]; then\n                    bowtie2 \\${paramsListAr[\\$k-1]} -x \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename} --no-unal --un  unmapped/${name}.unmapped.fastq -U ${name}.fastq --al ${name}.fq.mapped -S \\${rna_set}_${name}_alignment.sam 2>&1 | tee \\${k2}_${name}.bow_\\${rna_set}  \n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ]; then\n                    STAR \\${paramsListAr[\\$k-1]}  --genomeDir \\$genomeDir --readFilesIn ${name}.fastq --outSAMtype SAM  --outFileNamePrefix ${name}.star --outReadsUnmapped Fastx\n                    mv ${name}.starAligned.out.sam \\${rna_set}_${name}_alignment.sam\n                    mv ${name}.starUnmapped.out.mate1 unmapped/${name}.unmapped.fastq\n                    mv ${name}.starLog.final.out \\${k2}_${name}.star_\\${rna_set}\n                elif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n                    bowtie \\${paramsListAr[\\$k-1]}  \\${wrkDir}/\\${indexesListAr[\\$k-1]}\\${basename}  --un  unmapped/${name}.unmapped.fastq  ${name}.fastq  -S \\${rna_set}_${name}_alignment.sam 2>&1 | tee \\${k2}_${name}.bow1_\\${rna_set}  \n                    \n                fi\n            fi\n            echo \"INFO: samtools view -bT \\${fasta} \\${rna_set}_${name}_alignment.sam > \\${rna_set}_${name}_alignment.bam\"\n            samtools view -bT \\${fasta} \\${rna_set}_${name}_alignment.sam > \\${rna_set}_${name}_alignment.bam\n            rm -f \\${rna_set}_${name}_alignment.sam\n            if [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n                mv \\${rna_set}_${name}_alignment.bam \\${rna_set}_${name}_tmp0.bam\n                echo \"INFO: samtools view -F 0x04 -b \\${rna_set}_${name}_tmp0.bam > \\${rna_set}_${name}_alignment.bam\"\n                samtools view -F 0x04 -b \\${rna_set}_${name}_tmp0.bam > \\${rna_set}_${name}_alignment.bam  # Remove unmapped reads\n                if [ \"${mate}\" == \"pair\" ]; then\n                    echo \"# unique mapped reads: \\$(samtools view -f 0x40 -F 0x4 -q 255 \\${rna_set}_${name}_alignment.bam | cut -f 1 | sort -T '.' | uniq | wc -l)\" >> \\${k2}_${name}.bow1_\\${rna_set}\n                else\n                    echo \"# unique mapped reads: \\$(samtools view -F 0x40 -q 255 \\${rna_set}_${name}_alignment.bam | cut -f 1 | sort -T '.' | uniq | wc -l)\" >> \\${k2}_${name}.bow1_\\${rna_set}\n                fi\n            fi\n            if [ \"${mate}\" == \"pair\" ]; then\n                mv \\${rna_set}_${name}_alignment.bam \\${rna_set}_${name}_alignment.tmp1.bam\n                echo \"INFO: samtools sort -n -o \\${rna_set}_${name}_alignment.tmp2 \\${rna_set}_${name}_alignment.tmp1.bam\"\n                samtools sort -n -o \\${rna_set}_${name}_alignment.tmp2.bam \\${rna_set}_${name}_alignment.tmp1.bam \n                echo \"INFO: samtools view -bf 0x02 \\${rna_set}_${name}_alignment.tmp2.bam >\\${rna_set}_${name}_alignment.bam\"\n                samtools view -bf 0x02 \\${rna_set}_${name}_alignment.tmp2.bam >\\${rna_set}_${name}_alignment.bam\n                rm \\${rna_set}_${name}_alignment.tmp1.bam \\${rna_set}_${name}_alignment.tmp2.bam\n            fi\n            echo \"INFO: samtools sort -o \\${rna_set}@${name}_sorted.bam \\${rna_set}_${name}_alignment.bam\"\n            samtools sort -o \\${rna_set}@${name}_sorted.bam \\${rna_set}_${name}_alignment.bam \n            echo \"INFO: samtools index \\${rna_set}@${name}_sorted.bam\"\n            samtools index \\${rna_set}@${name}_sorted.bam\n            \n            if [ \"${create_bigWig}\" == \"yes\" ]; then\n\t\t\t\techo \"INFO: creating genome.sizes file\"\n\t\t\t\tcat \\$fasta | awk '\\$0 ~ \">\" {print c; c=0;printf substr(\\$0,2,100) \"\\\\t\"; } \\$0 !~ \">\" {c+=length(\\$0);} END { print c; }' > \\${rna_set}.chrom.sizes && sed -i '1{/^\\$/d}' \\${rna_set}.chrom.sizes\n\t\t\t\techo \"INFO: creating bigWig file\"\n\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_sorted.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}.bw \n\t\t\tfi\n\t\t\t\n             # split sense and antisense bam files. \n            if [ \"\\${senseListAr[\\$k-1]}\" == \"Yes\" ]; then\n                if [ \"${mate}\" == \"pair\" ]; then\n                    echo \"INFO: paired end sense antisense separation\"\n                \tsamtools view -f 65 -b \\${rna_set}@${name}_sorted.bam >\\${rna_set}@${name}_forward_sorted.bam\n\t                samtools index \\${rna_set}@${name}_forward_sorted.bam\n\t                samtools view -F 16 -b \\${rna_set}@${name}_forward_sorted.bam >\\${rna_set}@${name}_sense_sorted.bam\n\t                samtools index \\${rna_set}@${name}_sense_sorted.bam\n\t                samtools view -f 16 -b \\${rna_set}@${name}_forward_sorted.bam >\\${rna_set}@${name}_antisense_sorted.bam\n\t                samtools index \\${rna_set}@${name}_antisense_sorted.bam\n                else\n\t                echo \"INFO: single end sense antisense separation\"\n\t                samtools view -F 16 -b \\${rna_set}@${name}_sorted.bam >\\${rna_set}@${name}_sense_sorted.bam\n\t                samtools index \\${rna_set}@${name}_sense_sorted.bam\n\t                samtools view -f 16 -b \\${rna_set}@${name}_sorted.bam >\\${rna_set}@${name}_antisense_sorted.bam\n\t                samtools index \\${rna_set}@${name}_antisense_sorted.bam\n                fi\n                if [ \"${create_bigWig}\" == \"yes\" ]; then\n\t\t\t\t\techo \"INFO: creating bigWig file for sense antisense bam\"\n\t\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_sense_sorted.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}_sense.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}_sense.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}_sense.bw \n\t\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_antisense_sorted.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}_antisense.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}_antisense.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}_antisense.bw \n\t\t\t\tfi\n            fi\n            \n            \n            \n            if [ \"${remove_duplicates}\" == \"yes\" ]; then\n                ## check read header whether they have UMI tags which are separated with underscore.(eg. NS5HGY:2:11_GTATAACCTT)\n                umiCheck=\\$(samtools view \\${rna_set}@${name}_sorted.bam |head -n 1 | awk 'BEGIN {FS=\"\\\\t\"}; {print \\$1}' | awk 'BEGIN {FS=\":\"}; \\$NF ~ /_/ {print \\$NF}')\n                \n                # based on remove_duplicates_based_on_UMI_after_mapping\n                if [ \"${remove_duplicates_based_on_UMI_after_mapping}\" == \"yes\" -a ! -z \"\\$umiCheck\" ]; then\n                    echo \"INFO: umi_mark_duplicates.py will be executed for removing duplicates from bam file\"\n                    echo \"python umi_mark_duplicates.py -f \\${rna_set}@${name}_sorted.bam -p 4\"\n                    python umi_mark_duplicates.py -f \\${rna_set}@${name}_sorted.bam -p 4\n                else\n                    echo \"INFO: Picard MarkDuplicates will be executed for removing duplicates from bam file\"\n                    if [ \"${remove_duplicates_based_on_UMI_after_mapping}\" == \"yes\"  ]; then\n                        echo \"WARNING: Read header have no UMI tags which are separated with underscore. Picard MarkDuplicates will be executed to remove duplicates from alignment file (bam) instead of remove_duplicates_based_on_UMI_after_mapping.\"\n                    fi\n                    echo \"INFO: picard MarkDuplicates OUTPUT=\\${rna_set}@${name}_sorted.deumi.sorted.bam METRICS_FILE=${name}_picard_PCR_duplicates.log  VALIDATION_STRINGENCY=LENIENT REMOVE_DUPLICATES=false INPUT=\\${rna_set}@${name}_sorted.bam\"\n                    picard MarkDuplicates OUTPUT=\\${rna_set}@${name}_sorted.deumi.sorted.bam METRICS_FILE=${name}_picard_PCR_duplicates.log  VALIDATION_STRINGENCY=LENIENT REMOVE_DUPLICATES=false INPUT=\\${rna_set}@${name}_sorted.bam \n                fi\n                #get duplicates stats (read the sam flags)\n                samtools flagstat \\${rna_set}@${name}_sorted.deumi.sorted.bam > \\${k2}@\\${rna_set}@${name}_duplicates_stats.log\n                #remove alignments marked as duplicates\n                samtools view -b -F 0x400 \\${rna_set}@${name}_sorted.deumi.sorted.bam > \\${rna_set}@${name}_sorted.deumi.sorted.bam.x_dup\n                #sort deduplicated files by chrom pos\n                echo \"INFO: samtools sort -o \\${rna_set}@${name}_sorted.dedup.bam \\${rna_set}@${name}_sorted.deumi.sorted.bam.x_dup\"\n                samtools sort -o \\${rna_set}@${name}_sorted.dedup.bam \\${rna_set}@${name}_sorted.deumi.sorted.bam.x_dup \n                samtools index \\${rna_set}@${name}_sorted.dedup.bam\n                #get flagstat after dedup\n                echo \"##After Deduplication##\" >> \\${k2}@\\${rna_set}@${name}_duplicates_stats.log\n                samtools flagstat \\${rna_set}@${name}_sorted.dedup.bam >> \\${k2}@\\${rna_set}@${name}_duplicates_stats.log\n                if [ \"${create_bigWig}\" == \"yes\" ]; then\n\t\t\t\t\techo \"INFO: creating bigWig file for dedup bam\"\n\t\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_sorted.dedup.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}_dedup.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}_dedup.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}_dedup.bw \n\t\t\t\tfi\n                \n                # split sense and antisense bam files. \n\t            if [ \"\\${senseListAr[\\$k-1]}\" == \"Yes\" ]; then\n\t                if [ \"${mate}\" == \"pair\" ]; then\n\t                    echo \"INFO: paired end sense antisense separation\"\n\t                \tsamtools view -f 65 -b \\${rna_set}@${name}_sorted.dedup.bam >\\${rna_set}@${name}_forward_sorted.dedup.bam\n\t\t                samtools index \\${rna_set}@${name}_forward_sorted.dedup.bam\n\t\t                samtools view -F 16 -b \\${rna_set}@${name}_forward_sorted.dedup.bam>\\${rna_set}@${name}_sense_sorted.dedup.bam\n\t\t                samtools index \\${rna_set}@${name}_sense_sorted.dedup.bam\n\t\t                samtools view -f 16 -b \\${rna_set}@${name}_forward_sorted.dedup.bam >\\${rna_set}@${name}_antisense_sorted.dedup.bam\n\t\t                samtools index \\${rna_set}@${name}_antisense_sorted.dedup.bam\n\t                else\n\t\t                echo \"INFO: single end sense antisense separation\"\n\t\t                samtools view -F 16 -b \\${rna_set}@${name}_sorted.dedup.bam >\\${rna_set}@${name}_sense_sorted.dedup.bam\n\t\t                samtools index \\${rna_set}@${name}_sense_sorted.dedup.bam\n\t\t                samtools view -f 16 -b \\${rna_set}@${name}_sorted.dedup.bam >\\${rna_set}@${name}_antisense_sorted.dedup.bam\n\t\t                samtools index \\${rna_set}@${name}_antisense_sorted.dedup.bam\n\t                fi\n\t                if [ \"${create_bigWig}\" == \"yes\" ]; then\n\t\t\t\t\t\techo \"INFO: creating bigWig file for sense antisense bam\"\n\t\t\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_sense_sorted.dedup.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}_sense_sorted.dedup.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}_sense_sorted.dedup.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}_sense_sorted.dedup.bw\n\t\t\t\t\t\tbedtools genomecov -split -bg -ibam \\${rna_set}@${name}_antisense_sorted.dedup.bam -g \\${rna_set}.chrom.sizes > \\${rna_set}@${name}_antisense_sorted.dedup.bg && wigToBigWig -clip -itemsPerSlot=1 \\${rna_set}@${name}_antisense_sorted.dedup.bg \\${rna_set}.chrom.sizes \\${rna_set}@${name}_antisense_sorted.dedup.bw\n\t\t\t\t\tfi\n\t            fi\n            fi\n            \n        \n            for file in unmapped/*; do mv \\$file \\${file/.unmapped/}; done ##remove .unmapped from filename\n            if [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie2\" ]; then\n                grep -v Warning \\${k2}_${name}.bow_\\${rna_set} > ${name}.tmp\n                mv ${name}.tmp \\${k2}_${name}.bow_\\${rna_set}\n                cp \\${k2}_${name}.bow_\\${rna_set} ./../bowfiles/.\n            elif [ \"\\${alignersListAr[\\$k-1]}\" == \"bowtie\" ]; then\n                cp \\${k2}_${name}.bow1_\\${rna_set} ./../bowfiles/.\n            elif [ \"\\${alignersListAr[\\$k-1]}\" == \"STAR\" ]; then\n                cp \\${k2}_${name}.star_\\${rna_set} ./../bowfiles/.\n            fi\n            cd \\${startDir}\n            # if filter is on, remove previously created unmapped fastq. \n            if [ \"\\${filtersListAr[\\$k-1]}\" == \"Yes\" ]; then\n                if [ \"\\${prev}\" != \"reads\" ]; then\n                    echo \"INFO: remove prev: \\${prev}/*\"\n                    rm -rf \\${prev}/*\n                elif  [ \"${remove_previous_reads}\" == \"true\" ]; then\n                    echo \"INFO: inputs reads will be removed if they are located in the workdir\"\n                    for f in \\${prev}/*; do\n                        targetFile=\\$(readlink -e \\$f)\n                        echo \"INFO: targetFile: \\$targetFile\"\n                        if [[ \\$targetFile == *\"\\${workflowWorkDir}\"* ]]; then\n                            rm -f \\$targetFile\n                            echo \"INFO: \\$targetFile located in workdir and deleted.\"\n                        fi\n                    done\n                fi\n            # if filter is off remove current unmapped fastq\n            else\n                echo \"INFO: remove \\${rna_set}/unmapped/*\"\n                rm -rf \\${rna_set}/unmapped/*\n            fi\n        else\n            echo \"WARNING: \\${startDir}/\\${indexesListAr[\\$k-1]}\\${basename} Mapping skipped. File not found.\"\n            cd unmapped \n            ln -s \\${startDir}/\\${rna_set}/*fastq .\n            cd ..\n            cd ..\n        fi\n        \n        if [ \"\\${filtersListAr[\\$k-1]}\" == \"Yes\" ]; then\n            prev=\\${rna_set}/unmapped\n        fi\n    done\n    cd final_reads && ln -s \\${startDir}/\\${prev}/* .\nelse \n    mv ${reads} final_reads/.\nfi\n\"\"\"",
+      "header": "params.bowtie_index = \"\" //* @input\nparams.bowtie2_index = \"\" //* @input\nparams.star_index = \"\" //* @input\n\n//both bowtie and bowtie2 indexes located in same path\nbowtieIndexes = [rRNA:  \"commondb/rRNA/rRNA\", ercc:  \"commondb/ercc/ercc\", miRNA: \"commondb/miRNA/miRNA\", tRNA:  \"commondb/tRNA/tRNA\", piRNA: \"commondb/piRNA/piRNA\", snRNA: \"commondb/snRNA/snRNA\", rmsk:  \"commondb/rmsk/rmsk\"]\ngenomeIndexes = [bowtie: \"BowtieIndex\", bowtie2: \"Bowtie2Index\", STAR: \"STARIndex\"]\n\n\n//_nucleicAcidType=\"dna\" should be defined in the autofill section of pipeline header in case dna is used.\n_select_sequence = \"\" //* @dropdown @description:\"Select sequence for mapping\" @title:\"Sequence Set for Mapping\" @options:{\"rRNA\",\"ercc\",\"miRNA\",\"tRNA\",\"piRNA\",\"snRNA\",\"rmsk\",\"genome\",custom\"},{_nucleicAcidType=\"dna\",\"ercc\",\"rmsk\",\"genome\",\"custom\"}\nindex_directory  = \"\" //* @input  @description:\"index directory of sequence(full path)\" @tooltip:\"The index directory must include the full path and the name of the index file must only be the prefix of the fasta or index file. Index files and Fasta files also need to have the same prefix.For STAR alignment, gtf file which has the same prefix, must be found in same directory\" \nname_of_the_index_file = \"\" //* @input  @autofill:{_select_sequence=(\"rRNA\",\"ercc\",\"miRNA\",\"tRNA\",\"piRNA\",\"snRNA\",\"rmsk\",\"genome\"), _select_sequence},{_select_sequence=\"custom\", \" \"} @description:\"Name of the index or fasta file (prefix)\" @tooltip:\"The index directory must include the full path and the name of the index file must only be the prefix of the fasta or index file. Index files and Fasta files also need to have the same prefix.For STAR alignment, gtf file which has the same prefix, must be found in same directory\" \n_aligner = \"bowtie2\" //* @dropdown @description:\"Select aligner tool\"  @options:{_select_sequence=(\"rRNA\",\"ercc\",\"miRNA\",\"tRNA\",\"piRNA\",\"snRNA\",\"rmsk\"),\"bowtie\",\"bowtie2\"},{_select_sequence=(\"genome\",\"custom\"),\"bowtie\",\"bowtie2\",\"STAR\"}\naligner_Parameters = \"\" //* @input @description:\"Aligner parameters.\" @autofill:{_aligner=\"bowtie\", \"--threads 4\"},{_aligner=\"bowtie2\", \"--threads 4\"},{_aligner=\"STAR\", \"--runThreadN 2\"} \ndescription = \"\" //* @input @autofill:{_select_sequence=(\"rRNA\",\"ercc\",\"miRNA\",\"tRNA\",\"piRNA\",\"snRNA\",\"rmsk\",\"genome\"), _select_sequence},{_select_sequence=\"custom\", \" \"} @description:\"Description of index file (please don't use comma or quotes in this field\" \nfilter_Out = \"Yes\" //* @dropdown @dropdown @options:\"Yes\",\"No\" @description:\"Select whether or not you want the reads mapped to this index filtered out of your total reads.\" \nsense_antisense = \"No\" //* @dropdown @options:\"Yes\",\"No\"  @description:\"Quantify sense/antisense sequences\"\n\ndesc_all=[]\ndescription.eachWithIndex() {param,i -> \n    if (param.isEmpty()){\n        desc_all[i] = name_of_the_index_file[i]\n    }  else {\n        desc_all[i] = param.replaceAll(\"[ |.|;]\", \"_\")\n    }\n}\ncustom_index=[]\nindex_directory.eachWithIndex() {param,i -> \n    if (_select_sequence[i] == \"genome\"){\n        custom_index[i] = genomeIndexes[_aligner[i]]\n    }else if (_select_sequence[i] == \"custom\"){\n        custom_index[i] = param+\"/\"+name_of_the_index_file[i]\n    }else {\n        custom_index[i] = bowtieIndexes[_select_sequence[i]]\n    }\n}\n\nselectSequenceList = []\nmapList = []\nparamList = []\nalignerList = []\nfilterList = []\nindexList = []\nsenseList = []\n\n//concat default mapping and custom mapping\nmapList = (desc_all) \nparamList = (aligner_Parameters)\nalignerList = (_aligner)\nfilterList = (filter_Out)\nindexList = (custom_index)\nsenseList = (sense_antisense)\nselectSequenceList = (_select_sequence)\n\nmappingList = mapList.join(\" \") // convert into space separated format in order to use in bash for loop\nparamsList = paramList.join(\",\") // convert into comma separated format in order to use in as array in bash\nalignersList = alignerList.join(\",\") \nfiltersList = filterList.join(\",\") \nindexesList = indexList.join(\",\") \nsenseList = senseList.join(\",\")\nselectSequencesList = selectSequenceList.join(\",\")\n\n//* @style @condition:{remove_duplicates=\"yes\",remove_duplicates_based_on_UMI_after_mapping},{remove_duplicates=\"no\"},{_select_sequence=\"custom\", index_directory,name_of_the_index_file,description,_aligner,aligner_Parameters,filter_Out,sense_antisense},{_select_sequence=(\"rRNA\",\"ercc\",\"miRNA\",\"tRNA\",\"piRNA\",\"snRNA\",\"rmsk\",\"genome\"),_aligner,aligner_Parameters,filter_Out,sense_antisense}  @array:{_select_sequence,_select_sequence, index_directory,name_of_the_index_file,_aligner,aligner_Parameters,filter_Out,sense_antisense,description} @multicolumn:{_select_sequence,_select_sequence,index_directory,name_of_the_index_file,_aligner,aligner_Parameters,filter_Out, sense_antisense, description},{remove_duplicates,remove_duplicates_based_on_UMI_after_mapping}\n\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 4\n    $MEMORY = 20\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "commondb_2",
+        "label": "commondb",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": true
+      },
+      {
+        "key": "bowtieindex_3",
+        "label": "bowtie_index",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_4",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_5",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"final_reads/*q\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "bowfiles_1",
+        "label": "val(name), file(\"bowfiles/?*\")",
+        "identifier": "bowfiles",
+        "qualifier": "set",
+        "fileType": "bow",
+        "optional": true
+      },
+      {
+        "key": "bam_file_2",
+        "label": "\"*/*_sorted.bam\"",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "bam_index_3",
+        "label": "\"*/*_sorted.bam.bai\"",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": true
+      },
+      {
+        "key": "filter_4",
+        "label": "filtersList",
+        "identifier": "filter",
+        "qualifier": "val",
+        "fileType": "filter",
+        "optional": false
+      },
+      {
+        "key": "bam_file_5",
+        "label": "\"*/*_sorted.dedup.bam\"",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "bam_index_6",
+        "label": "\"*/*_sorted.dedup.bam.bai\"",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": true
+      },
+      {
+        "key": "log_file_7",
+        "label": "\"*/*_duplicates_stats.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": true
+      },
+      {
+        "key": "bigwig_file_8",
+        "label": "\"*/*.bw\"",
+        "identifier": "bigWig_file",
+        "qualifier": "file",
+        "fileType": "bigwig",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "bowtieindex_3",
+        "label": "bowtie_index",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_4",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_5",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"final_reads/*q\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "bowfiles_1",
+        "label": "val(name), file(\"bowfiles/?*\")",
+        "identifier": "bowfiles",
+        "qualifier": "set",
+        "fileType": "bow",
+        "optional": true
+      },
+      {
+        "key": "bam_file_2",
+        "label": "\"*/*_sorted.bam\"",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "bam_index_3",
+        "label": "\"*/*_sorted.bam.bai\"",
+        "identifier": "bam_index",
+        "qualifier": "file",
+        "fileType": "bai",
+        "optional": true
+      },
+      {
+        "key": "bam_file_5",
+        "label": "\"*/*_sorted.dedup.bam\"",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "log_file_7",
+        "label": "\"*/*_duplicates_stats.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": true
+      },
+      {
+        "key": "bigwig_file_8",
+        "label": "\"*/*.bw\"",
+        "identifier": "bigWig_file",
+        "qualifier": "file",
+        "fileType": "bigwig",
+        "optional": true
+      }
+    ]
+  }
+}

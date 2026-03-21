@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_HISAT2_RSeQC_Summary",
+  "name": "RSeQC_Summary",
+  "kind": "process",
+  "summary": "This meta-metrics tool runs one or more of the metrics collection modules at the same time to cut down on the time spent reading in data from input files. Available modules include CollectAlignmentSummaryMetrics, CollectInsertSizeMetrics, QualityScoreDistribution, MeanQualityByCycle, CollectBaseDistributionByCycle, CollectGcBiasMetrics, RnaSeqMetrics, CollectSequencingArtifactMetrics, and CollectQualityYieldMetrics. ",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage; \nuse Data::Dumper;\n\nmy $indir = $ENV{'PWD'};\nmy $outd = $ENV{'PWD'};\nmy @files = ();\nmy @outtypes = (\"RSeQC\");\nmy @order=( \"Total Reads\", \"Total Tags\" , \"Total Assigned Tags\", \"CDS_Exons\", \"5'UTR_Exons\", \"3'UTR_Exons\", \"Introns\", \"TSS_up_1kb\", \"TSS_up_5kb\", \"TSS_up_10kb\", \"TES_down_1kb\", \"TES_down_5kb\", \"TES_down_10kb\");\nmy %lines=(\n  \"Total Reads\" => 1,\n  \"Total Tags\" => 1,\n  \"Total Assigned Tags\" => 1,\n  \"CDS_Exons\" => 2,\n  \"5'UTR_Exons\" => 2,\n  \"3'UTR_Exons\" => 2,\n  \"Introns\" => 2,\n  \"TSS_up_1kb\" => 2,\n  \"TSS_up_5kb\" => 2,\n  \"TSS_up_10kb\" => 2,\n  \"TES_down_1kb\" => 2,\n  \"TES_down_5kb\" => 2,\n  \"TES_down_10kb\" => 2\n);\n\n\nforeach my $outtype (@outtypes)\n{\n\nmy $ext=\".out\";\n@files = <$indir/$outtype*$ext>;\n\nmy @rowheaders=();\nmy @libs=();\nmy %vals=();\nmy %normvals=();\nmy $type = \"rsem\";\n\nforeach my $d (@files){\n  my $libname=basename($d, $ext);\n  $libname=~s/RSeQC.//g;\n  $libname=~s/rsem.out.//g;\n  $libname=~s/.genome//g;\n  print $libname.\"\\\\n\";\n  push(@libs, $libname); \n  getVals($d, $libname, \\\\%vals, \\\\%normvals, \\\\%lines);\n}\n#print Dumper(%vals);\n#print Dumper(%normvals);\n\nmy $sizemetrics = keys %vals;\nwrite_results(\"$outd/$outtype.$type.counts.tsv\", \\\\@libs,\\\\%vals, \\\\@order, \"region\") if ($sizemetrics>0);\nwrite_results(\"$outd/$outtype.$type.tagskb.tsv\", \\\\@libs,\\\\%normvals, \\\\@order, \"region\") if ($sizemetrics>0);\n\n}\n\nsub write_results\n{\n  my ($outfile, $libs, $vals, $order, $name )=@_;\n  open(OUT, \">$outfile\");\n  print OUT \"$name\\\\t\".join(\"\\\\t\", @{$libs}).\"\\\\n\";\n\n  my $lib=${$libs}[0];\n  foreach my $key ( @order )\n  {\n    if (exists ${$vals}{$lib}{$key}) {\n    print OUT $key;\n    foreach my $lib (@{$libs})\n    {\n      print OUT \"\\\\t\".${$vals}{$lib}{$key};\n    } \n    print OUT \"\\\\n\";\n    }\n  }\n  close(OUT);\n}\n\nsub getVals{\n  my ($filename, $libname, $vals, $normvals, $lines)=@_;\n  if (-e $filename){\n     open(IN, $filename);\n     while(my $line=<IN>)\n     {\n       chomp($line);\n       my @vals_arr=split(/\\\\s{2,}/,$line);\n       if (exists ${$lines}{$vals_arr[0]}) {\n         my $idx=${$lines}{$vals_arr[0]};\n         ${$vals}{$libname}{$vals_arr[0]}=$vals_arr[$idx] if (exists $vals_arr[$idx]);\n         if ($idx==2) {\n             ${$normvals}{$libname}{$vals_arr[0]}=$vals_arr[3] if (exists $vals_arr[3]);\n         }\n       }\n     } \n  }\n  \n}\n'''\n",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "rseqcOut",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "rseqcOut",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

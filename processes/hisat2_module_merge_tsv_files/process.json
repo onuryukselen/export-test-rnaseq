@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "HISAT2_Module_Merge_TSV_Files",
+  "name": "Merge_TSV_Files",
+  "kind": "process",
+  "summary": "It concatenate multiple tsv files with same header",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "errorStrategy 'retry'\nmaxRetries 3\n\nscript:\nname = outputFileName[0]\n\"\"\"    \nawk 'FNR==1 && NR!=1 {  getline; } 1 {print} ' *.tsv > ${name}.tsv\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "tsv",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "outputFileName",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"${name}.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "tsv",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "outputFileName",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"${name}.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

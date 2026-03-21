@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Sequential_Mapping_Short_Summary",
+  "name": "Sequential_Mapping_Summary",
+  "kind": "process",
+  "summary": "transform tsv table for short and detailed summary",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "errorStrategy 'retry'\nmaxRetries 2\n\nshell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\n\nmy @header;\nmy %all_rows;\nmy @seen_cols_short;\nmy @seen_cols_detailed;\nmy $ID_header;\n\nchomp(my $contents = `ls *.tsv`);\nmy @files = split(/[\\\\n]+/, $contents);\nforeach my $file (@files){\n        open IN,\"$file\";\n        my $line1 = <IN>;\n        chomp($line1);\n        ( $ID_header, my @h) = ( split(\"\\\\t\", $line1) );\n        my $totalHeader = $h[1];\n        my $afterFilteringHeader = $h[2];\n        my $uniqueHeader = $h[3];\n        my $multiHeader = $h[4];\n        my $mappedHeader = $h[5];\n        push(@seen_cols_short, $totalHeader) unless grep{$_ eq $totalHeader} @seen_cols_short; #Total reads Header\n        push(@seen_cols_detailed, $totalHeader) unless grep{$_ eq $totalHeader} @seen_cols_detailed; #Total reads Header\n\n        my $n=0;\n        while (my $line=<IN>) {\n                \n                chomp($line);\n                my ( $ID, @fields ) = ( split(\"\\\\t\", $line) ); \n                #SHORT\n                push(@seen_cols_short, $fields[0]) unless grep{$_ eq $fields[0]} @seen_cols_short; #mapped element header\n                $all_rows{$ID}{$fields[0]} = $fields[5];#Mapped Reads\n                #Grep first line $fields[1] as total reads.\n                if (!exists $all_rows{$ID}{$totalHeader}){    \n                        $all_rows{$ID}{$totalHeader} = $fields[1];\n                } \n                $all_rows{$ID}{$afterFilteringHeader} = $fields[2]; #only use last entry\n                #DETAILED\n                $uniqueHeadEach = \"$fields[0] (${uniqueHeader})\";\n                $multiHeadEach = \"$fields[0] (${multiHeader})\";\n                $mappedHeadEach = \"$fields[0] (${mappedHeader})\";\n                push(@seen_cols_detailed, $mappedHeadEach) unless grep{$_ eq $mappedHeadEach} @seen_cols_detailed;\n                push(@seen_cols_detailed, $uniqueHeadEach) unless grep{$_ eq $uniqueHeadEach} @seen_cols_detailed;\n                push(@seen_cols_detailed, $multiHeadEach) unless grep{$_ eq $multiHeadEach} @seen_cols_detailed;\n                $all_rows{$ID}{$mappedHeadEach} = $fields[5];\n                $all_rows{$ID}{$uniqueHeadEach} = $fields[3];\n                $all_rows{$ID}{$multiHeadEach} = $fields[4];\n    }\n    close IN;\n    push(@seen_cols_short, $afterFilteringHeader) unless grep{$_ eq $afterFilteringHeader} @seen_cols_short; #After filtering Header\n}\n\n\n#print Dumper \\\\%all_rows;\n#print Dumper \\\\%seen_cols_short;\n\nprintFiles(\"sequential_mapping_short_sum.tsv\",@seen_cols_short,);\nprintFiles(\"sequential_mapping_detailed_sum.tsv\",@seen_cols_detailed);\n\n\nsub printFiles {\n    my($summary, @cols_to_print) = @_;\n    \n    open OUT, \">$summary\";\n    print OUT join (\"\\\\t\", $ID_header,@cols_to_print),\"\\\\n\";\n    foreach my $key ( keys %all_rows ) { \n        print OUT join (\"\\\\t\", $key, (map { $all_rows{$key}{$_} // '' } @cols_to_print)),\"\\\\n\";\n        }\n        close OUT;\n}\n\n'''\n\n",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "mainSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"sequential_mapping_short_sum.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfile_1",
+        "label": "\"sequential_mapping_detailed_sum.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "mainSum",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"sequential_mapping_short_sum.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfile_1",
+        "label": "\"sequential_mapping_detailed_sum.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

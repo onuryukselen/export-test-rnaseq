@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_CountData_DE",
+  "name": "CountData_DE",
+  "kind": "process",
+  "summary": "It concatenate multiple tsv files with same header",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "shell:\ncols = \"\" //* @input @description:\"Comma separated columns that are going to be used in DE\"\nconds = \"\" //* @input @description:\"Comma separated conditions that each condition correspond to the columns\"\ncolsC = convertCommaSepString(cols)\ncondsC = convertCommaSepString(conds)\n'''\n#!/usr/bin/env perl\n\nmy $script = <<'EOF';\n## Count data DE analysis\n\n[1]. Reading the data.\n\nThe merged the count data table will be read from a web URL to be able \nto run this rmarkdown anywhere. \nIn Eukaryotes only a subset of all genes are expressed in \na given cell. Expression is therefore a bimodal distribution, \nwith non-expressed genes having counts that result from experimental \nand biological noise. It is important to filter out the genes \nthat are not expressed before doing differential gene expression. \nYou can decide which cutoff separates expressed vs non-expressed \ngenes by looking your histogram we created.\n\n\n```{r, echo=FALSE, message=FALSE}\nlibrary(debrowser)\nlibrary(plotly)\nsource(\"https://dolphinnext.umassmed.edu/dist/scripts/funcs.R\")\nlibrary(RCurl)\nurl<-{{webpath:\"!{wdir}\"}}\nfile <- textConnection(getURL(url)) \nrsem <- read.table(file,sep=\"\\\\t\", header=TRUE, row.names=1) \ndata <- data.frame(rsem[,sapply(rsem, is.numeric)]) \n\ncols<- c(!{colsC})\n\ndata <- data[, cols]\n\nh <- hist(log10(rowSums(data)), breaks = as.numeric(100), plot = FALSE) \n\nplot_ly(x = h$mids, y = h$counts, width = 500, height=300) %>% \nlayout( title = \"Histogram\") %>%\nadd_bars()\n``` \n\n[2]. All2all scatter plots\n\nTo check the reproducibility of biological replicates, we use all2all plots.\n\n```{r, echo=FALSE, message=FALSE}\nall2all(data)\n``` \n\n[3]. DESeq ANALYSIS\n\nThe goal of Differential gene expression analysis is to find \ngenes or transcripts whose difference in expression, when accounting \nfor the variance within condition, is higher than expected by chance. \n\nThe first step is to indicate the condition that each column (experiment) \nin the table represent. \nHere we define the correspondence between columns and conditions. \nMake sure the order of the columns matches to your table.\n\nIn this case a total sum of 10 counts separates well expressed \nfrom non-expressed genes. You can change this value and padj value and \nlog2FoldChange cutoffs according to your data\n\n```{r, echo=FALSE, message=FALSE}\nconds <- factor( c(!{condsC}) )\navgall<-cbind(rowSums(data[cols[conds == levels(conds)[1]]])/3, \n              rowSums(data[cols[conds == levels(conds)[2]]])/3)\ncolnames(avgall)<-c(levels(conds)[1], levels(conds)[2])\n\ngdat<-data.frame(avgall)\nde_res <- runDESeq(data, cols, conds,  padj=0.01, log2FoldChange=1, non_expressed_cutoff=10)\noverlaid_data <- overlaySig(gdat, de_res$res_selected)\nggplot() +\n  geom_point(data=overlaid_data, aes_string(x=levels(conds)[1], y=levels(conds)[2],\n                                            colour=\"Legend\"), alpha=6/10, size=3) +\n  scale_colour_manual(values=c(\"All\"=\"darkgrey\",\"Significant\"=\"red\"))+\n  scale_x_log10() +scale_y_log10()\n```\n\n[4]. MA Plot\n\nThe Second way to visualize it, we use MA plots.\nFor MA Plot there is another builtin function that you can use\n\n```{r, echo=FALSE, message=FALSE}\nplotMA(de_res$res_detected,ylim=c(-2,2),main=\"DESeq2\");\n```\n\n[5]. Volcano Plot\n\nThe third way of visualizing the data is making a Volcano Plot.\nHere on the x axis you have log2foldChange values and y axis you \nhave your -log10 padj values. To see how significant genes are \ndistributed. Highlight genes that have an absolute fold change > 2 \nand a padj < 0.01\n\n```{r, echo=FALSE, message=FALSE}\nvolcanoPlot(de_res,  padj=0.01, log2FoldChange=1)\n```\n\n[6] Heatmap\n\nThe forth way of visualizing the data that is widely used in this \ntype of analysis is clustering and Heatmaps.\n\n```{r, echo=FALSE, message=FALSE}\nsel_data<-data[rownames(de_res$res_selected),]\nnorm_data<-getNormalizedMatrix(sel_data, method=\"TMM\")\nld <- log2(norm_data+0.1)\ncldt <- scale(t(ld), center=TRUE, scale=TRUE);\ncld <- t(cldt)\ndissimilarity <- 1 - cor(cld)\ndistance <- as.dist(dissimilarity)\nheatmap.2(cld, Rowv=TRUE,dendrogram=\"column\",\n          Colv=TRUE, col=redblue(256),labRow=NA,\n          density.info=\"none\",trace=\"none\", cexCol=0.8,\n          hclust=function(x) hclust(x,method=\"complete\"),\n          distfun=function(x) as.dist((1-cor(t(x)))/2))\n\n```\nEOF\n\nif (\"!{cols}\" !~ /^ *$/) {\n  open OUT, \">rmark.rmd\";\n  print OUT $script;\n  close OUT;\n}\n\n\n'''\n\n",
+      "header": "\n\n// convert comma separated string into comma quote and comma separated string\n//eg. \"a, b, c\" -> \"a\",\"b\",\"c\"\ndef convertCommaSepString( t ) {\n    commaSepList=t.split(\",\").collect{ '\"' + it.trim() + '\"'}\n    c=commaSepList.toString()\n    //remove first and last brackets\n    return c.substring(1, c.length()-1)\n}\n\n//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "wdir_0",
+        "label": "wdir",
+        "identifier": "wdir",
+        "qualifier": "val",
+        "fileType": "wdir",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "rmarkdown_0",
+        "label": "\"*.rmd\"",
+        "identifier": "rMarkdown",
+        "qualifier": "file",
+        "fileType": "rmd",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "wdir_0",
+        "label": "wdir",
+        "identifier": "wdir",
+        "qualifier": "val",
+        "fileType": "wdir",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "rmarkdown_0",
+        "label": "\"*.rmd\"",
+        "identifier": "rMarkdown",
+        "qualifier": "file",
+        "fileType": "rmd",
+        "optional": true
+      }
+    ]
+  }
+}

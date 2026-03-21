@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "STAR_Module_merge_transcriptome_bam",
+  "name": "Merge_Bam",
+  "kind": "process",
+  "summary": "Merges multiple BAM files into a single file using samtools merge. If there are multiple input BAM files, it additionally performs sorting and indexing on the merged BAM file using samtools sort and samtools index. If there is only one input BAM file, it performs sorting and indexing directly on that file.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "shell:\n'''\nnum=$(echo \"!{bamfiles.join(\" \")}\" | awk -F\" \" '{print NF-1}')\nif [ \"${num}\" -gt 0 ]; then\n    samtools merge !{oldname}.bam !{bamfiles.join(\" \")} && samtools sort -o !{oldname}_sorted.bam !{oldname}.bam && samtools index !{oldname}_sorted.bam\nelse\n    mv !{bamfiles.join(\" \")} !{oldname}.bam 2>/dev/null || true\n    samtools sort  -o !{oldname}_sorted.bam !{oldname}.bam && samtools index !{oldname}_sorted.bam\nfi\n'''",
+      "header": "\n//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(oldname), file(bamfiles)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "merged_bams_0",
+        "label": "val(oldname), file(\"${oldname}.bam\")",
+        "identifier": "merged_bams",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "bam_index_1",
+        "label": "val(oldname), file(\"*_sorted*bai\")",
+        "identifier": "bam_index",
+        "qualifier": "set",
+        "fileType": "bai",
+        "optional": false
+      },
+      {
+        "key": "sorted_bam_2",
+        "label": "val(oldname), file(\"*_sorted*bam\")",
+        "identifier": "sorted_bam",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(oldname), file(bamfiles)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "sorted_bam_2",
+        "label": "val(oldname), file(\"*_sorted*bam\")",
+        "identifier": "sorted_bam",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ]
+  }
+}

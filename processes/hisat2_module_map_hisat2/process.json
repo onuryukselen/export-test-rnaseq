@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "alias": "HISAT2_Module_Map_HISAT2",
+  "name": "Map_HISAT2",
+  "kind": "process",
+  "summary": "FastQC provides a simple way to do quality control checks on raw sequencing data from high throughput sequencing pipelines.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "when:\n(params.run_HISAT2 && (params.run_HISAT2 == \"yes\")) || !params.run_HISAT2\n\nscript:\nHISAT2_parameters = \"-p 4\" //* @input @description:\"Specify HISAT2 parameters\"\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\nfile2 = \"\"\n\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file1 =  nameArray[0] - '.gz' \n    if (mate == \"pair\") {file2 =  nameArray[1] - '.gz'}\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file1 =  nameArray[0]\n    if (mate == \"pair\") {file2 =  nameArray[1]}\n    runGzip = ''\n}\n\n\"\"\"\nbasename=\\$(basename ${hisat2index}/*.8.ht2 | cut -d. -f1)\n$runGzip\nif [ \"${mate}\" == \"pair\" ]; then\n    hisat2 ${HISAT2_parameters} -x ${hisat2index}/\\${basename} -1 ${file1} -2 ${file2} -S ${newName}.sam &> ${newName}.align_summary.txt\nelse\n    hisat2 ${HISAT2_parameters} -x ${hisat2index}/\\${basename} -U ${file1} -S ${newName}.sam &> ${newName}.align_summary.txt\nfi\nsamtools view -bS ${newName}.sam > ${newName}.bam\nsamtools flagstat ${newName}.bam > ${newName}.flagstat.txt\n\"\"\"",
+      "header": "params.hisat2_index = \"\" //* @input\n\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 3\n    $MEMORY = 32\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "hisat2index_2",
+        "label": "hisat2index",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(\"${newName}.bam\")",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "outputfiletxt_1",
+        "label": "val(name), file(\"${newName}.align_summary.txt\")",
+        "identifier": "outputFileTxt",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      },
+      {
+        "key": "outputfileout_2",
+        "label": "val(name), file(\"${newName}.flagstat.txt\")",
+        "identifier": "outputFileOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "hisat2index_2",
+        "label": "hisat2index",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletxt_1",
+        "label": "val(name), file(\"${newName}.align_summary.txt\")",
+        "identifier": "outputFileTxt",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      }
+    ]
+  }
+}

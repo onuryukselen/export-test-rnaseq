@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "Check_and_Build_Module_Check_chrom_sizes_and_index",
+  "name": "Check_chrom_sizes_and_index",
+  "kind": "process",
+  "summary": "convert FASTA to chrom_sizes and fai",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nparams.run_Download_Genomic_Sources == \"yes\"\n\nscript:\ngenomeName  = genome.baseName\ngenome_sizes_dir = \"\"\nif (params.genome_sizes.indexOf('/') > -1){\n\tgenome_sizes_dir  = params.genome_sizes.substring(0, params.genome_sizes.lastIndexOf('/')) \n}\n\n\"\"\"\nif [ ! -e \"${params.genome_sizes}\" ] ; then\n    echo \"${params.genome_sizes} not found\"\n    cat ${genome} | awk '\\$0 ~ \">\" {print c; c=0;printf substr(\\$1,2,100) \"\\\\t\"; } \\$0 !~ \">\" {c+=length(\\$0);} END { print c; }' > ${genomeName}.chrom.sizes\n    ##clean first empty line\n    sed -i '1{/^\\$/d}' ${genomeName}.chrom.sizes\n    if [ \"${genome_sizes_dir}\" != \"\" ] ; then\n    \tmkdir -p ${genome_sizes_dir}\n\t\tcp -n ${genomeName}.chrom.sizes ${params.genome_sizes} \n\tfi\nelse \n\tcp ${params.genome_sizes} ${genomeName}.chrom.sizes\nfi\n\n\"\"\"\n\n\n\n",
+      "header": "params.gtf2bed_path = \"\" //* @input\nparams.genome_sizes = \"\" //* @input",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "genomesizes_0",
+        "label": "\"${genomeName}.chrom.sizes\"",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "genomesizes_0",
+        "label": "\"${genomeName}.chrom.sizes\"",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": false
+      }
+    ]
+  }
+}

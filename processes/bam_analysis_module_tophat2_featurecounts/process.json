@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_Tophat2_featureCounts",
+  "name": "featureCounts",
+  "kind": "process",
+  "summary": "featureCounts is a highly efficient general-purpose read summarization program that counts mapped reads for genomic features such as genes, exons, promoter, gene bodies, genomic bins and chromosomal locations. It can be used to count both RNA-seq and genomic DNA-seq reads.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "script:\npairText = \"\"\nif (paired == \"pair\"){\n    pairText = \"-p\"\n}\n\nrun_name = run_params[\"run_name\"] \nrun_parameters = run_params[\"run_parameters\"] \n\n\"\"\"\nfeatureCounts ${pairText} ${run_parameters} -a ${gtf} -o ${name}@${run_name}@fCounts.txt ${bam}\n## remove first line\nsed -i '1d' ${name}@${run_name}@fCounts.txt\n\n\"\"\"",
+      "header": "params.gtf = \"\" //* @input\n",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "paired",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "run_parameters_2",
+        "label": "run_params",
+        "identifier": "run_parameters",
+        "qualifier": "each",
+        "fileType": "run_parameters",
+        "optional": false
+      },
+      {
+        "key": "gtffile_3",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_1",
+        "label": "paired",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "run_parameters_2",
+        "label": "run_params",
+        "identifier": "run_parameters",
+        "qualifier": "each",
+        "fileType": "run_parameters",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

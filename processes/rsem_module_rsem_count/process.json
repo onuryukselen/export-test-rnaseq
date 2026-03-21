@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_RSEM_Count",
+  "name": "RSEM_Count",
+  "kind": "process",
+  "summary": "This program merges rsem output files into single table file.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "shell:\nwdir='{{publishdir:\"*.tsv\"}}/genes_expression_expected_count.tsv'\nif (params.gtf){\n\tgtf=params.gtf\n}\nif (params.senseantisense){\n\tsenseantisense = params.senseantisense\n}\n'''\n#!/usr/bin/env perl\n\nmy %tf = (\n        expected_count => 4,\n        tpm => 5,\n        fpkm => 6,\n    );\n\nmy $indir = $ENV{'PWD'};\n$outdir = $ENV{'PWD'};\n\nmy @sense_antisense = (\"\", \".forward\", \".reverse\");\nmy @gene_iso_ar = (\"genes\", \"isoforms\");\nmy @tpm_fpkm_expectedCount_ar = (\"expected_count\", \"tpm\");\nfor($m = 0; $m <= $#sense_antisense; $m++) {\n\tmy $sa = $sense_antisense[$m];\n\tfor($l = 0; $l <= $#gene_iso_ar; $l++) {\n\t    my $gene_iso = $gene_iso_ar[$l];\n\t    for($ll = 0; $ll <= $#tpm_fpkm_expectedCount_ar; $ll++) {\n\t        my $tpm_fpkm_expectedCount = $tpm_fpkm_expectedCount_ar[$ll];\n\t\n\t        opendir D, $indir or die \"Could not open $indir\\n\";\n\t        my @alndirs = sort { $a cmp $b } grep /^pipe/, readdir(D);\n\t        closedir D;\n\t    \n\t        my @a=();\n\t        my %b=();\n\t        my %c=();\n\t        my $i=0;\n\t        my $saexist=0;\n\t        foreach my $d (@alndirs){ \n\t            my $dir = \"${indir}/$d\";\n\t            print $d.\"\\n\";\n\t            my $libname=$d;\n\t            $libname=~s/pipe\\\\.rsem\\\\.//;\n\t    \n\t            $i++;\n\t            $a[$i]=$libname;\n\t            if (-e \"${dir}/rsem.out$sa.$libname.$gene_iso.results\"){\n\t            \t$saexist=1;\n\t         \n\t\t            open IN,\"${dir}/rsem.out$sa.$libname.$gene_iso.results\";\n\t\t            $_=<IN>;\n\t\t            while(<IN>)\n\t\t            {\n\t\t                my @v=split; \n\t\t                $b{$v[0]}{$i}=$v[$tf{$tpm_fpkm_expectedCount}];\n\t\t                $c{$v[0]}=$v[1];\n\t\t            }\n\t\t            close IN;\n\t            }\n\t        }\n\t        if ($saexist==1){\n\t\t        my $outfile=\"${indir}/${gene_iso}${sa}_expression_\".\"$tpm_fpkm_expectedCount\".\".tsv\";\n\t\t        open OUT, \">$outfile\";\n\t\t        if ($gene_iso ne \"isoforms\") {\n\t\t            print OUT \"gene\\ttranscript\";\n\t\t        } else {\n\t\t            print OUT \"transcript\\tgene\";\n\t\t        }\n\t\t    \n\t\t        for(my $j=1;$j<=$i;$j++) {\n\t\t            print OUT \"\\t$a[$j]\";\n\t\t        }\n\t\t        print OUT \"\\n\";\n\t\t    \n\t\t        foreach my $key (keys %b) {\n\t\t            print OUT \"$key\\t$c{$key}\";\n\t\t            for(my $j=1;$j<=$i;$j++){\n\t\t                print OUT \"\\t$b{$key}{$j}\";\n\t\t            }\n\t\t            print OUT \"\\n\";\n\t\t        }\n\t\t        close OUT;\n\t\t        if ($sa eq \".reverse\"){\n\t\t        \tmy $com = \"perl !{senseantisense} !{gtf} ${indir}/${gene_iso}.forward_expression_${tpm_fpkm_expectedCount}.tsv ${indir}/${gene_iso}${sa}_expression_${tpm_fpkm_expectedCount}.tsv\";\n\t\t        \t`$com`;\n\t\t        \t$com = \"rm -rf ${indir}/${gene_iso}.forward_expression_${tpm_fpkm_expectedCount}.tsv ${indir}/${gene_iso}${sa}_expression_${tpm_fpkm_expectedCount}.tsv\";\n\t\t        \t`$com`;\n\t\t        }\n\t        }\n\t    }\n\t}\n}\n'''",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "rsemout_0",
+        "label": "rsemOut",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "wdir_1",
+        "label": "wdir",
+        "identifier": "wdir",
+        "qualifier": "val",
+        "fileType": "wdir",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "rsemout_0",
+        "label": "rsemOut",
+        "identifier": "rsemOut",
+        "qualifier": "file",
+        "fileType": "rsemOut",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "wdir_1",
+        "label": "wdir",
+        "identifier": "wdir",
+        "qualifier": "val",
+        "fileType": "wdir",
+        "optional": false
+      }
+    ]
+  }
+}

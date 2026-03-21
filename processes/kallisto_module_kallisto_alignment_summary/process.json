@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "alias": "Kallisto_module_Kallisto_Alignment_Summary",
+  "name": "Kallisto_Alignment_Summary",
+  "kind": "process",
+  "summary": "Generate a summary of Kallisto alignment results, including total reads, pseudoaligned reads, and uniquely mapped reads.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage;\nuse Data::Dumper;\nmy $indir = $ENV{'PWD'};\n\nopendir D, $indir or die \"Could not open $indir\";\nmy @alndirs = sort { $a cmp $b } grep /^kallisto_/, readdir(D);\nclosedir D;\n\nmy @a=();\nmy %b=();\nmy %c=();\nmy $i=0;\nmy @headers = ();\nmy %tsv;\nforeach my $d (@alndirs){\n    my $dir = \"${indir}/$d\";\n    my $libname=$d;\n    $libname=~s/kallisto_//;\n    my $multimapped;\n    my $aligned;\n    my $total;\n    my $unique;\n    \n    # eg. [quant] processed 24,788 reads, 19,238 reads pseudoaligned\n\tchomp($total   = `cat ${dir}/kallisto.log | grep 'pseudoaligned' | sed 's/,//g' | awk '{sum+=\\\\$3} END {print sum}'`);\n\tchomp($aligned = `cat ${dir}/kallisto.log | grep 'pseudoaligned' | sed 's/,//g' | awk '{sum+=\\\\$5} END {print sum}'`);\n\tchomp($unique = `cat ${dir}/run_info.json | grep 'n_unique' | sed 's/,//g' | sed 's/\"//g' | sed 's/://g' | awk '{sum+=\\\\$2} END {print sum}'`);\n    $tsv{$libname}=[$libname, $total];\n    push(@{$tsv{$libname}}, $aligned);\n    push(@{$tsv{$libname}}, $unique);\n}\n\npush(@headers, \"Sample\");\npush(@headers, \"Total Reads\");\npush(@headers, \"Pseudoaligned Reads (Kallisto)\");\npush(@headers, \"Uniquely Mapped Reads (Kallisto)\");\n\nmy @keys = keys %tsv;\nmy $summary = \"kallisto_alignment_sum.tsv\";\nmy $header_string = join(\"\\\\t\", @headers);\n`echo \"$header_string\" > $summary`;\nforeach my $key (@keys){\n    my $values = join(\"\\\\t\", @{ $tsv{$key} });\n        `echo \"$values\" >> $summary`;\n}\n'''",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputdir_0",
+        "label": "kallistoDir",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outfiletsv_0",
+        "label": "\"kallisto_alignment_sum.tsv\"",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [],
+    "usedOutputs": [
+      {
+        "key": "outfiletsv_0",
+        "label": "\"kallisto_alignment_sum.tsv\"",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

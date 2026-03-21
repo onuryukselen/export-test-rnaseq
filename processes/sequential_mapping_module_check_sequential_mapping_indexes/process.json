@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Check_Sequential_Mapping_Indexes",
+  "name": "Check_Sequential_Mapping_Indexes",
+  "kind": "process",
+  "summary": "check if all Sequential_Mapping related indexes are created",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nwhen:\nparams.run_Sequential_Mapping  == \"yes\"\n\nscript:\n(cmd1, commondb2) = pathChecker(commondb, params.commondb, \"folder\")\n(cmd2, bowtieIndex2) = pathChecker(bowtieIndex, params.bowtie_index, \"folder\")\n(cmd3, bowtie2Index2) = pathChecker(bowtie2Index, params.bowtie2_index, \"folder\")\n(cmd4, starIndex2) = pathChecker(starIndex, params.star_index, \"folder\")\n\"\"\"\n$cmd1\n$cmd2\n$cmd3\n$cmd4\n\"\"\"",
+      "header": "params.gtf = \"\" //* @input\nparams.genome = \"\" //* @input\nparams.commondb = \"\" //* @input",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "commondb_0",
+        "label": "commondb",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": true
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "bowtieIndex",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "bowtie2Index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "starIndex",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "commondb_0",
+        "label": "\"*/${commondb2}\"",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": true
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "\"*/${bowtieIndex2}\"",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "\"*/${bowtie2Index2}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "\"*/${starIndex2}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "commondb_0",
+        "label": "commondb",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": true
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "bowtieIndex",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "bowtie2Index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "starIndex",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "commondb_0",
+        "label": "\"*/${commondb2}\"",
+        "identifier": "commondb",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": true
+      },
+      {
+        "key": "bowtieindex_1",
+        "label": "\"*/${bowtieIndex2}\"",
+        "identifier": "bowtieIndex",
+        "qualifier": "file",
+        "fileType": "bowtieIndex",
+        "optional": true
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "\"*/${bowtie2Index2}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      },
+      {
+        "key": "starindex_3",
+        "label": "\"*/${starIndex2}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  }
+}

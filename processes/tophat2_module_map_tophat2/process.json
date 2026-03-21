@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "alias": "Tophat2_Module_Map_Tophat2",
+  "name": "Map_Tophat2",
+  "kind": "process",
+  "summary": "TopHat is a program that aligns RNA-Seq reads to a genome in order to identify exon-exon splice junctions. It is built on the ultrafast short read mapping program Bowtie. TopHat runs on Linux and OS X.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "errorStrategy 'retry'\n\nwhen:\n(params.run_Tophat && (params.run_Tophat == \"yes\")) || !params.run_Tophat\n\nscript:\ntophat2_parameters = \"-p 4\" //* @input @description:\"Specify Tophat2 parameters\"\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\n\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file =  nameAll - '.gz' - '.gz'\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file =  nameAll \n    runGzip = ''\n}\n\n\"\"\"\nbasename=\\$(basename ${bowtie2_index}/*.rev.1.bt2 | cut -d. -f1)\n$runGzip\nif [ \"${mate}\" == \"pair\" ]; then\n    tophat2 ${tophat2_parameters}  --keep-tmp -G ${gtf} -o . ${bowtie2_index}/\\${basename} $file\nelse\n    tophat2 ${tophat2_parameters}  --keep-tmp -G ${gtf} -o . ${bowtie2_index}/\\${basename} $file\nfi\n\nif [ -f unmapped.bam ]; then\n    mv unmapped.bam ${newName}_unmapped.bam\nelse\n    touch ${newName}_unmapped.bam\nfi\n\nmv accepted_hits.bam ${newName}.bam\nmv align_summary.txt ${newName}_align_summary.txt\n\"\"\"",
+      "header": "params.bowtie2_index = \"\" //* @input\nparams.gtf = \"\" //* @input\n\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 3\n    $MEMORY = 24\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      },
+      {
+        "key": "gtffile_3",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(\"${newName}.bam\")",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "unmapped_reads_1",
+        "label": "val(name), file(\"${newName}_unmapped.bam\")",
+        "identifier": "unmapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "summary_2",
+        "label": "val(name), file(\"${newName}_align_summary.txt\")",
+        "identifier": "summary",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "bowtie2index_2",
+        "label": "bowtie2_index",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(\"${newName}.bam\")",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "summary_2",
+        "label": "val(name), file(\"${newName}_align_summary.txt\")",
+        "identifier": "summary",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      }
+    ]
+  }
+}

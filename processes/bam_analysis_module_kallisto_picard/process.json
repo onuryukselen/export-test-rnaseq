@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_Kallisto_Picard",
+  "name": "Picard",
+  "kind": "process",
+  "summary": "This meta-metrics tool runs one or more of the metrics collection modules at the same time to cut down on the time spent reading in data from input files. Available modules include CollectAlignmentSummaryMetrics, CollectInsertSizeMetrics, QualityScoreDistribution, MeanQualityByCycle, CollectBaseDistributionByCycle, CollectGcBiasMetrics, RnaSeqMetrics, CollectSequencingArtifactMetrics, and CollectQualityYieldMetrics. ",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/picard:1.0'\n\nwhen:\n(params.run_Picard_CollectMultipleMetrics && (params.run_Picard_CollectMultipleMetrics == \"yes\")) || !params.run_Picard_CollectMultipleMetrics\n\nscript:\n\"\"\"\npicard CollectMultipleMetrics OUTPUT=${name}_multiple.out VALIDATION_STRINGENCY=LENIENT INPUT=${bam}\nmkdir results && java -jar ${params.pdfbox_path} PDFMerger *.pdf results/${name}_multi_metrics.pdf\n\"\"\"",
+      "header": "params.pdfbox_path = \"\" //* @input\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 32\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "\"*_metrics\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_1",
+        "label": "\"results/*.pdf\"",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "\"*_metrics\"",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_1",
+        "label": "\"results/*.pdf\"",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ]
+  }
+}

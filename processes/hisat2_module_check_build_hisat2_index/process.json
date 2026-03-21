@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "HISAT2_Module_Check_Build_Hisat2_Index",
+  "name": "Check_Build_Hisat2_Index",
+  "kind": "process",
+  "summary": "This process builds a HISAT2 index using the provided genome FASTA file and GTF file. It extracts splice sites and exons from the GTF file, creates the HISAT2 index in a designated directory, and establishes a symbolic link to the index directory if it already exists.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nbuild_Hisat2_index == true && ((params.run_HISAT2 && (params.run_HISAT2 == \"yes\")) || !params.run_HISAT2)\n\nscript:\nhisat2_build_parameters = \"-p 5\" //* @input @description:\"Hisat2 build parameters\"\nbasename = genome.baseName\nbasenameGTF = gtf.baseName\nindex_dir = \"\"\nif (params.hisat2_index.indexOf('/') > -1 && params.hisat2_index.indexOf('s3://') < 0){\n\tindex_dir  = file(params.hisat2_index).getParent()\n}\nindex = \"Hisat2Index\" \n\nextract_splice_sites = \"hisat2_extract_splice_sites.py ${gtf} > ${basenameGTF}.hisat2_splice_sites.txt\"\nextract_exons = \"hisat2_extract_exons.py ${gtf}> ${basenameGTF}.hisat2_exons.txt\"\nss = \"--ss ${basenameGTF}.hisat2_splice_sites.txt\"\nexon = \"--exon ${basenameGTF}.hisat2_exons.txt\"\n\n\"\"\"\nif [ ! -e \"${index_dir}/${basename}.8.ht2\" ] ; then\n    echo \"${index_dir}/${basename}.8.ht2 Hisat2 index not found\"\n    \n    mkdir -p $index && mv $genome $gtf $index/. && cd $index\n    $extract_splice_sites\n    $extract_exons\n    hisat2-build ${hisat2_build_parameters} $ss $exon ${genome} ${basename}\nelse \n\tln -s ${index_dir} $index\nfi\n\"\"\"\n\n\n",
+      "header": "build_Hisat2_index = false //* @checkbox @description:\"If you're using custom genome and gtf please enable build_Hisat2_index option.\" \n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 5\n    $MEMORY = 200\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffilepath_1",
+        "label": "gtf",
+        "identifier": "gtfFilePath",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "\"$index\"",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffilepath_1",
+        "label": "gtf",
+        "identifier": "gtfFilePath",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "\"$index\"",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "HISAT2_Module_HISAT2_Summary",
+  "name": "HISAT2_Summary",
+  "kind": "process",
+  "summary": "HISAT2 is a fast and sensitive alignment program for mapping next-generation sequencing reads (whole-genome, transcriptome, and exome sequencing data) against the general human population (as well as against a single reference genome)",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage; \nuse Data::Dumper;\n\nmy %tsv;\nmy @headers = ();\nmy $name = \"!{name}\";\n\n\nalteredAligned();\n\nmy @keys = keys %tsv;\nmy $summary = \"$name\".\"_hisat_sum.tsv\";\nmy $header_string = join(\"\\\\t\", @headers);\n`echo \"$header_string\" > $summary`;\nforeach my $key (@keys){\n\tmy $values = join(\"\\\\t\", @{ $tsv{$key} });\n\t`echo \"$values\" >> $summary`;\n}\n\n\nsub alteredAligned\n{\n\tmy @files = qw(!{alignSum});\n\tmy $multimappedSum;\n\tmy $alignedSum;\n\tmy $inputCountSum;\n\tpush(@headers, \"Sample\");\n    push(@headers, \"Total Reads\");\n\tpush(@headers, \"Multimapped Reads Aligned (HISAT2)\");\n\tpush(@headers, \"Unique Reads Aligned (HISAT2)\");\n\tforeach my $file (@files){\n\t\tmy $multimapped;\n\t\tmy $aligned;\n\t\tmy $inputCount;\n\t\tchomp($inputCount = `cat $file | grep 'reads; of these:' | awk '{sum+=\\\\$1} END {print sum}'`);\n\t\tchomp($aligned = `cat $file | grep 'aligned.*exactly 1 time' | awk '{sum+=\\\\$1} END {print sum}'`);\n\t\tchomp($multimapped = `cat $file | grep 'aligned.*>1 times' | awk '{sum+=\\\\$1} END {print sum}'`);\n\t\t$multimappedSum += int($multimapped);\n        $alignedSum += int($aligned);\n        $inputCountSum += int($inputCount);\n\t}\n\t$tsv{$name} = [$name, $inputCountSum];\n\tpush(@{$tsv{$name}}, $multimappedSum);\n\tpush(@{$tsv{$name}}, $alignedSum);\n}\n'''\n",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletxt_0",
+        "label": "val(name), file(alignSum)",
+        "identifier": "outputFileTxt",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"hisat2_alignment_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletxt_0",
+        "label": "val(name), file(alignSum)",
+        "identifier": "outputFileTxt",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"hisat2_alignment_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  }
+}

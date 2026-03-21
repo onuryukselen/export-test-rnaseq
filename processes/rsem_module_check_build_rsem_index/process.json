@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_Check_Build_Rsem_Index",
+  "name": "Check_Build_Rsem_Index",
+  "kind": "process",
+  "summary": null,
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "when:\nbuild_RSEM_index == true && ((params.run_RSEM && (params.run_RSEM == \"yes\")) || !params.run_RSEM)\n\nscript:\ntranscript_to_gene_map = \"\" //* @input @description:\"Activated when transcript_to_gene_map path is entered into this field. It will use transcript_to_gene_map file instead of gtf file (optional)\"\nRSEM_build_parameters = \"-p 16\" //* @input \n\ntranscript_to_gene_mapText = \"\"\nif (transcript_to_gene_map?.trim()){\n    transcript_to_gene_mapText = \"--transcript-to-gene-map \" + transcript_to_gene_map\n}\nRSEM_reference_type = params.RSEM_module_RSEM.RSEM_reference_type\nbasename = genome.baseName\n\nindexType = \"\"\nindex = \"\"\nindex_dir = \"\"\nif (RSEM_reference_type == 'bowtie'){\n\tindexType = \"--bowtie \"\n\tindex = \"RSEM_ref_Bowtie\" \n\tif (params.rsem_ref_using_bowtie_index.indexOf('/') > -1 && params.rsem_ref_using_bowtie_index.indexOf('s3://') < 0){\n\t\tindex_dir = params.rsem_ref_using_bowtie_index\n\t}\n} else if (RSEM_reference_type == 'bowtie2'){\n\tindexType = \"--bowtie2 \"\n\tindex = \"RSEM_ref_Bowtie2\" \n\tif (params.rsem_ref_using_bowtie2_index.indexOf('/') > -1 && params.rsem_ref_using_bowtie2_index.indexOf('s3://') < 0){\n\t\tindex_dir = params.rsem_ref_using_bowtie2_index\n\t}\n} else if (RSEM_reference_type == 'star'){\n\tindexType = \"--star \"\n\tindex = \"RSEM_ref_STAR\" \n\tif (params.rsem_ref_using_star_index.indexOf('/') > -1 && params.rsem_ref_using_star_index.indexOf('s3://') < 0){\n\t\tindex_dir = params.rsem_ref_using_star_index\n\t}\n}\n\n\"\"\"\nif [ ! -e \"${index_dir}/${basename}.ti\" ] ; then\n    echo \"${index_dir}/${basename}.ti RSEM index not found\"\n    \n    mkdir -p $index && mv $genome $gtf $index/. && cd $index\n    rsem-prepare-reference ${RSEM_build_parameters} --gtf ${gtf} ${transcript_to_gene_mapText} ${indexType} ${genome} ${basename}\n    cd ..\n    if [ \"${index_dir}\" != \"\" ] ; then\n\t\tmkdir -p ${index_dir}\n\t\tcp -R -n $index  ${index_dir}\n\tfi\nelse \n\tln -s ${index_dir} $index\nfi\n\"\"\"",
+      "header": "//If you're using custom genome and gtf please enable build_RSEM_index option.\nbuild_RSEM_index = true //* @checkbox @description:\"\" \n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 16\n    $MEMORY = 100\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "genome_0",
+        "label": "genome",
+        "identifier": "genome",
+        "qualifier": "file",
+        "fileType": "fasta",
+        "optional": false
+      },
+      {
+        "key": "gtffile_1",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "\"${index}\"",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [],
+    "usedOutputs": [
+      {
+        "key": "rsemindex_0",
+        "label": "\"${index}\"",
+        "identifier": "rsemIndex",
+        "qualifier": "file",
+        "fileType": "rsemIndex",
+        "optional": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "STAR_Module_check_STAR_files",
+  "name": "check_STAR_files",
+  "kind": "process",
+  "summary": "This process checks the existence of STAR files using a path checking function (pathChecker). It determines if the STAR alignment should be executed based on the run_STAR parameter.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nwhen:\n(params.run_STAR && (params.run_STAR == \"yes\")) || !params.run_STAR\n\nscript:\n(cmd, star2) = pathChecker(star, params.star_index, \"folder\")\n\"\"\"\n$cmd\n\"\"\"",
+      "header": "//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 10\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "starindex_0",
+        "label": "star",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "starindex_0",
+        "label": "\"*/${star2}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "starindex_0",
+        "label": "star",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "starindex_0",
+        "label": "\"*/${star2}\"",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": true
+      }
+    ]
+  }
+}

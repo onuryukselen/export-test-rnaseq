@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_RSEM_summary_featureCounts",
+  "name": "featureCounts_summary",
+  "kind": "process",
+  "summary": "This program merges featureCounts output files into single table.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\n\n# Step 1: Merge count files\nmy %tf = ( expected_count => 6 );\nmy @run_name=();\nchomp(my $contents = `ls *@fCounts.txt`);\nmy @files = split(/[\\\\n]+/, $contents);\nforeach my $file (@files){\n    $file=~/(.*)\\\\@(.*)\\\\@fCounts\\\\.txt/;\n    my $runname = $2;\n    push(@run_name, $runname) unless grep{$_ eq $runname} @run_name;\n}\n\n\nmy @expectedCount_ar = (\"expected_count\");\nfor($l = 0; $l <= $#run_name; $l++) {\n    my $runName = $run_name[$l];\n    for($ll = 0; $ll <= $#expectedCount_ar; $ll++) {\n        my $expectedCount = $expectedCount_ar[$ll];\n    \n        my @a=();\n        my %b=();\n        my %c=();\n        my $i=0;\n        chomp(my $contents = `ls *\\\\@${runName}\\\\@fCounts.txt`);\n        my @files = split(/[\\\\n]+/, $contents);\n        foreach my $file (@files){\n        $i++;\n        $file=~/(.*)\\\\@${runName}\\\\@fCounts\\\\.txt/;\n        my $libname = $1; \n        $a[$i]=$libname;\n        open IN, $file;\n            $_=<IN>;\n            while(<IN>){\n                my @v=split; \n                $b{$v[0]}{$i}=$v[$tf{$expectedCount}];\n                $c{$v[0]}=$v[5]; #length column\n            }\n            close IN;\n        }\n        my $outfile=\"$runName\".\"_featureCounts.tsv\";\n        open OUT, \">$outfile\";\n        if ($runName eq \"transcript_id\") {\n            print OUT \"transcript\\tlength\";\n        } else {\n            print OUT \"gene\\tlength\";\n        }\n    \n        for(my $j=1;$j<=$i;$j++) {\n            print OUT \"\\t$a[$j]\";\n        }\n        print OUT \"\\n\";\n    \n        foreach my $key (keys %b) {\n            print OUT \"$key\\t$c{$key}\";\n            for(my $j=1;$j<=$i;$j++){\n                print OUT \"\\t$b{$key}{$j}\";\n            }\n            print OUT \"\\n\";\n        }\n        close OUT;\n         \n    }\n}\n\n\n\t\n\n# Step 2: Merge summary files\nfor($l = 0; $l <= $#run_name; $l++) {\n    my $runName = $run_name[$l];\n    my @a=();\n    my %b=();\n    my $i=0;\n    chomp(my $contents = `ls *\\\\@${runName}\\\\@fCounts.txt.summary`);\n    my @files = split(/[\\\\n]+/, $contents);\n    foreach my $file (@files){\n        $i++;\n        $file=~/(.*)\\\\@${runName}\\\\@fCounts\\\\.txt\\\\.summary/;\n        my $libname = $1; \n        $a[$i]=$libname;\n        open IN, $file;\n        $_=<IN>;\n        while(<IN>){\n            my @v=split; \n            $b{$v[0]}{$i}=$v[1];\n        }\n        close IN;\n    }\n    my $outfile=\"$runName\".\"_featureCounts.sum.tsv\";\n    open OUT, \">$outfile\";\n    print OUT \"criteria\";\n    for(my $j=1;$j<=$i;$j++) {\n        print OUT \"\\t$a[$j]\";\n    }\n    print OUT \"\\n\";\n    \n    foreach my $key (keys %b) {\n        print OUT \"$key\";\n        for(my $j=1;$j<=$i;$j++){\n            print OUT \"\\t$b{$key}{$j}\";\n        }\n        print OUT \"\\n\";\n    }\n    close OUT;\n}\n\n'''",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "featureCountsOut",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*_featureCounts.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outfiletsv_1",
+        "label": "\"*_featureCounts.sum.tsv\"",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "featureCountsOut",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfile_0",
+        "label": "\"*_featureCounts.tsv\"",
+        "identifier": "outputFile",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outfiletsv_1",
+        "label": "\"*_featureCounts.sum.tsv\"",
+        "identifier": "outFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      }
+    ]
+  }
+}

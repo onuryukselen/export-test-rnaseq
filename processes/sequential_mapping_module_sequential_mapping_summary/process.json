@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "alias": "Sequential_Mapping_Module_Sequential_Mapping_Summary",
+  "name": "Sequential_Mapping_Summary",
+  "kind": "process",
+  "summary": "It parses bowtie output and writes mapped reads and percentages into a single line.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "errorStrategy 'retry'\nmaxRetries 2\n\nshell:\n'''\n#!/usr/bin/env perl\nopen(my \\$fh, '>', '!{name}.tsv');\nprint $fh \"Sample\\\\tGroup\\\\tTotal Reads\\\\tReads After Sequential Mapping\\\\tUniquely Mapped\\\\tMultimapped\\\\tMapped\\\\n\";\nmy @bowArray = split(' ', \"!{bowfile}\");\nmy $group= \"\\\\t\";\nmy @filterArray = (!{filtersList});\nforeach my $bowitem(@bowArray) {\n    # get mapping id\n    my @bowAr = $bowitem.split(\"_\");\n    $bowCount = $bowAr[0] + -1;\n    # if bowfiles ends with underscore (eg. bow_rRNA), parse rRNA as a group.\n    my ($RDS_In, $RDS_After, $RDS_Uniq, $RDS_Multi, $ALGN_T, $a, $b, $aPer, $bPer)=(0, 0, 0, 0, 0, 0, 0, 0, 0);\n    if ($bowitem =~ m/bow_([^\\\\.]+)$/){\n        $group = \"$1\\\\t\";\n        open(IN, $bowitem);\n        my $i = 0;\n        while(my $line=<IN>){\n            chomp($line);\n            $line=~s/^ +//;\n            my @arr=split(/ /, $line);\n            $RDS_In=$arr[0] if ($i=~/^1$/);\n            # Reads After Filtering column depends on filtering type\n            if ($i == 2){\n                if ($filterArray[$bowCount] eq \"Yes\"){\n                    $RDS_After=$arr[0];\n                } else {\n                    $RDS_After=$RDS_In;\n                }\n            }\n            if ($i == 3){\n                $a=$arr[0];\n                $aPer=$arr[1];\n                $aPer=~ s/([()])//g;\n                $RDS_Uniq=$arr[0];\n            }\n            if ($i == 4){\n                $b=$arr[0];\n                $bPer=$arr[1];\n                $bPer=~ s/([()])//g;\n                $RDS_Multi=$arr[0];\n            }\n            $ALGN_T=($a+$b);\n            $i++;\n        }\n        close(IN);\n    } elsif ($bowitem =~ m/star_([^\\\\.]+)$/){\n        $group = \"$1\\\\t\";\n        open(IN2, $bowitem);\n        my $multimapped;\n\t\tmy $aligned;\n\t\tmy $inputCount;\n\t\tchomp($inputCount = `cat $bowitem | grep 'Number of input reads' | awk '{sum+=\\\\$6} END {print sum}'`);\n\t\tchomp($uniqAligned = `cat $bowitem | grep 'Uniquely mapped reads number' | awk '{sum+=\\\\$6} END {print sum}'`);\n\t\tchomp($multimapped = `cat $bowitem | grep 'Number of reads mapped to multiple loci' | awk '{sum+=\\\\$9} END {print sum}'`);\n\t\t## Here we exclude \"Number of reads mapped to too many loci\" from multimapped reads since in bam file it called as unmapped.\n\t\t## Besides, these \"too many loci\" reads exported as unmapped reads from STAR.\n\t\t$RDS_In = int($inputCount);\n\t\t$RDS_Multi = int($multimapped);\n        $RDS_Uniq = int($uniqAligned);\n        $ALGN_T = $RDS_Uniq+$RDS_Multi;\n\t\tif ($filterArray[$bowCount] eq \"Yes\"){\n            $RDS_After=$RDS_In-$ALGN_T;\n        } else {\n            $RDS_After=$RDS_In;\n        }\n    } elsif ($bowitem =~ m/bow1_([^\\\\.]+)$/){\n        $group = \"$1\\\\t\";\n        open(IN2, $bowitem);\n        my $multimapped;\n\t\tmy $aligned;\n\t\tmy $inputCount;\n\t\tmy $uniqAligned;\n\t\tchomp($inputCount = `cat $bowitem | grep '# reads processed:' | awk '{sum+=\\\\$4} END {print sum}'`);\n\t\tchomp($aligned = `cat $bowitem | grep '# reads with at least one reported alignment:' | awk '{sum+=\\\\$9} END {print sum}'`);\n\t\tchomp($uniqAligned = `cat $bowitem | grep '# unique mapped reads:' | awk '{sum+=\\\\$5} END {print sum}'`);\n\t\t## Here we exclude \"Number of reads mapped to too many loci\" from multimapped reads since in bam file it called as unmapped.\n\t\t## Besides, these \"too many loci\" reads exported as unmapped reads from STAR.\n\t\t$RDS_In = int($inputCount);\n\t\t$RDS_Multi = int($aligned) -int($uniqAligned);\n\t\tif ($RDS_Multi < 0 ){\n\t\t    $RDS_Multi = 0;\n\t\t}\n        $RDS_Uniq = int($uniqAligned);\n        $ALGN_T = int($aligned);\n\t\tif ($filterArray[$bowCount] eq \"Yes\"){\n            $RDS_After=$RDS_In-$ALGN_T;\n        } else {\n            $RDS_After=$RDS_In;\n        }\n    }\n    \n    print $fh \"!{name}\\\\t$group$RDS_In\\\\t$RDS_After\\\\t$RDS_Uniq\\\\t$RDS_Multi\\\\t$ALGN_T\\\\n\";\n}\nclose($fh);\n\n\n\n'''\n",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "bowfiles_0",
+        "label": "val(name), file(bowfile)",
+        "identifier": "bowfiles",
+        "qualifier": "set",
+        "fileType": "bow",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "filter_2",
+        "label": "filtersList",
+        "identifier": "filter",
+        "qualifier": "val",
+        "fileType": "filter",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "'*.tsv'",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"sequential_mapping_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "'*.tsv'",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"sequential_mapping_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  }
+}

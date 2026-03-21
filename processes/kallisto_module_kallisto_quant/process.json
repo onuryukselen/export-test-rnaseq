@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "alias": "Kallisto_module_kallisto_quant",
+  "name": "kallisto_quant",
+  "kind": "process",
+  "summary": "kallisto quant runs the quantification algorithm. Computes equivalence classes for reads and quantifies abundances",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\n(params.run_Kallisto && (params.run_Kallisto == \"yes\")) || !params.run_Kallisto\n\nscript:\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\ndef file2;\n\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file1 =  nameArray[0] - '.gz' \n    if (mate == \"pair\") {file2 =  nameArray[1] - '.gz'}\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file1 =  nameArray[0]\n    if (mate == \"pair\") {file2 =  nameArray[1]}\n    runGzip = ''\n}\nsingle_or_paired_end_reads = \"pair\" //* @dropdown @options:\"single\",\"pair\" @description:\"When single is selected, the fragment_length and standard_deviation parameters are REQUIRED.\"\nfragment_length = \"200\" //* @input @description:\"Estimated average fragment length. Required when using single reads. Typical value: 200\"\nstandard_deviation = \"30\" //* @input @description:\"Estimated standard deviation of fragment length. Required when using single reads. Typical value: 30\"\n\nkallisto_parameters = \"--threads 4\" //* @input @description:\"Kallisto parameters.\"\ngenomebam = \"true\" //* @dropdown @options:\"true\",\"false\" @description:\"If true is selected, Kallisto will project pseudoalignments to genome sorted BAM file.\"\n\ngenomebamText = (genomebam.toString() != \"false\") ? \"--genomebam --gtf _${gtf} --chromosomes ${genome_sizes}\" : \"\"\nfragment_lengthText = (fragment_length.toString() != \"\" && single_or_paired_end_reads.toString() == \"single\") ? \"-l ${fragment_length}\" : \"\"\nstandard_deviationText = (standard_deviation.toString() != \"\" && single_or_paired_end_reads.toString() == \"single\") ? \"-s ${standard_deviation}\" : \"\"\n\"\"\"\n$runGzip\nif [[ \\$(awk '{print \\$3}' ${gtf} | grep -c transcript) -le 1 ]]; then\n    echo \"transcript entries are not found in gtf file. gffread will add transcript entries.\"\n    gffread -E --keep-genes ${gtf} -T -o- >_${gtf} 2>gffread.log\nelse\n    ln -s ${gtf} _${gtf}\nfi\n\n\nmkdir -p kallisto_${name}\nif [ \"${mate}\" == \"pair\" ]; then\n    kallisto quant ${kallisto_parameters} -i ${kallisto_index} ${genomebamText} -o kallisto_${name} ${file1} ${file2} > kallisto_${name}/kallisto.log 2>&1\nelse\n    kallisto quant --single ${kallisto_parameters} ${fragment_lengthText} ${standard_deviationText}  -i ${kallisto_index} ${genomebamText} -o kallisto_${name} ${file1} > kallisto_${name}/kallisto.log 2>&1\nfi\n\n\nif ls kallisto_${name}/*.bam 1> /dev/null 2>&1; then\n    mv kallisto_${name}/*.bam  ${name}.bam\nfi\nif ls kallisto_${name}/*.bam.bai 1> /dev/null 2>&1; then\n    mv kallisto_${name}/*.bam.bai  ${name}.bam.bai\nfi\n\nif [ -f kallisto_${name}/abundance.tsv ]; then\n   mv kallisto_${name}/abundance.tsv  kallisto_${name}/abundance_isoforms.tsv\nfi\n\n\n\n\"\"\"",
+      "header": "params.kallisto_index = \"\" //* @input\nparams.genome_sizes = \"\" //* @input\nparams.gtf = \"\" //* @input\n//* @style @multicolumn:{fragment_length,standard_deviation} @condition:{single_or_paired_end_reads=\"single\", fragment_length,standard_deviation}, {single_or_paired_end_reads=\"pair\"}\n\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 4\n    $MEMORY = 20 \n}\n//* platform\n//* platform\n//* autofill\n",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "kallisto_index_2",
+        "label": "kallisto_index",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": false
+      },
+      {
+        "key": "gtffile_3",
+        "label": "gtf",
+        "identifier": "gtfFile",
+        "qualifier": "file",
+        "fileType": "gtf",
+        "optional": false
+      },
+      {
+        "key": "genomesizes_4",
+        "label": "genome_sizes",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputdir_0",
+        "label": "\"kallisto_${name}\"",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "bam_file_1",
+        "label": "val(name), file(\"*.bam\")",
+        "identifier": "bam_file",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "bam_bai_2",
+        "label": "\"*.bam.bai\"",
+        "identifier": "bam_bai",
+        "qualifier": "file",
+        "fileType": "bam_bai",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "kallisto_index_2",
+        "label": "kallisto_index",
+        "identifier": "kallisto_index",
+        "qualifier": "file",
+        "fileType": "idx",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputdir_0",
+        "label": "\"kallisto_${name}\"",
+        "identifier": "outputDir",
+        "qualifier": "file",
+        "fileType": "directory",
+        "optional": false
+      },
+      {
+        "key": "bam_file_1",
+        "label": "val(name), file(\"*.bam\")",
+        "identifier": "bam_file",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": true
+      },
+      {
+        "key": "bam_bai_2",
+        "label": "\"*.bam.bai\"",
+        "identifier": "bam_bai",
+        "qualifier": "file",
+        "fileType": "bam_bai",
+        "optional": true
+      }
+    ]
+  }
+}

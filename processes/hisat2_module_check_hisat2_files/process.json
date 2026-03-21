@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "HISAT2_Module_check_Hisat2_files",
+  "name": "check_Hisat2_files",
+  "kind": "process",
+  "summary": "This process checks the conditions for executing the HISAT2 alignment and performs a validation of the availability of HISAT2 files based on the specified index path (hisat2_index). The pathChecker function is used to obtain a command (cmd) for running the HISAT2 alignment.",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "container 'quay.io/viascientific/pipeline_base_image:1.0'\nstageInMode 'copy'\n\nwhen:\n(params.run_HISAT2 && (params.run_HISAT2 == \"yes\")) || !params.run_HISAT2\n\nscript:\n(cmd, hisat2new) = pathChecker(hisat2, params.hisat2_index, \"folder\")\n\"\"\"\n$cmd\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "hisat2",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "\"*/${hisat2new}\"",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "hisat2",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "hisat2index_0",
+        "label": "\"*/${hisat2new}\"",
+        "identifier": "hisat2Index",
+        "qualifier": "file",
+        "fileType": "index",
+        "optional": true
+      }
+    ]
+  }
+}

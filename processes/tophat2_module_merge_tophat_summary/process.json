@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "alias": "Tophat2_Module_Merge_Tophat_Summary",
+  "name": "Merge_Tophat_Summary",
+  "kind": "process",
+  "summary": "This program merges rsem output files into single table file.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "errorStrategy 'retry'\nmaxRetries 3\n\nshell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage; \nuse Data::Dumper;\n\nmy %tsv;\nmy @headers = ();\nmy $name = \"!{name}\";\n\nalteredAligned();\n\nmy @keys = keys %tsv;\nmy $summary = \"$name\".\"_tophat_sum.tsv\";\nmy $header_string = join(\"\\\\t\", @headers);\n`echo \"$header_string\" > $summary`;\nforeach my $key (@keys){\n\tmy $values = join(\"\\\\t\", @{ $tsv{$key} });\n\t`echo \"$values\" >> $summary`;\n}\n\n\nsub alteredAligned\n{\n\tmy @files = qw(!{alignSum});\n\tmy $multimappedSum;\n\tmy $alignedSum;\n\tmy $inputCountSum;\n\tpush(@headers, \"Sample\");\n    push(@headers, \"Total Reads\");\n\tpush(@headers, \"Multimapped Reads Aligned (Tophat2)\");\n\tpush(@headers, \"Unique Reads Aligned (Tophat2)\");\n\tforeach my $file (@files){\n\t\tmy $multimapped;\n\t\tmy $aligned;\n\t\tmy $inputCount;\n\t\tchomp($aligned = `cat $file | grep 'Aligned pairs:' | awk '{sum=\\\\$3} END {print sum}'`);\n\t\tif ($aligned eq \"\") { # then it is single-end\n\t\t        chomp($inputCount = `cat $file | grep 'Input' | awk '{sum=\\\\$3} END {print sum}'`);\n\t\t\t\tchomp($aligned = `cat $file | grep 'Mapped' | awk '{sum=\\\\$3} END {print sum}'`);\n\t\t\t\tchomp($multimapped = `cat $file | grep 'multiple alignments' | awk '{sum+=\\\\$3} END {print sum}'`);\n\t\t\t}else{ # continue to pair end\n\t\t\t    chomp($inputCount = `cat $file | grep 'Input' | awk '{sum=\\\\$3} END {print sum}'`);\n\t\t\t\tchomp($multimapped = `cat $file | grep -A 1 'Aligned pairs:' | awk 'NR % 3 == 2 {sum+=\\\\$3} END {print sum}'`);\n\t\t\t}\n        $multimappedSum += int($multimapped);\n        $alignedSum += (int($aligned) - int($multimapped));\n        $inputCountSum += int($inputCount);\n        if ($alignedSum < 0){\n            $alignedSum = 0;\n        }\n\t}\n\t$tsv{$name} = [$name, $inputCountSum];\n\tpush(@{$tsv{$name}}, $multimappedSum);\n\tpush(@{$tsv{$name}}, $alignedSum);\n}\n'''\n",
+      "header": "//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "summary_0",
+        "label": "val(name), file(alignSum)",
+        "identifier": "summary",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "report_0",
+        "label": "val(name), file(\"${name}_tophat_sum.tsv\")",
+        "identifier": "report",
+        "qualifier": "set",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"tophat2_alignment_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "report_0",
+        "label": "val(name), file(\"${name}_tophat_sum.tsv\")",
+        "identifier": "report",
+        "qualifier": "set",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "name_1",
+        "label": "\"tophat2_alignment_sum\"",
+        "identifier": "name",
+        "qualifier": "val",
+        "fileType": "name",
+        "optional": false
+      }
+    ]
+  }
+}

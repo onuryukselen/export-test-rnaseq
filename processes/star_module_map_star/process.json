@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "alias": "STAR_Module_Map_STAR",
+  "name": "Map_STAR",
+  "kind": "process",
+  "summary": "Spliced Transcripts Alignment to a Reference (STAR) software uses sequential maximum mappable seed search in uncompressed suffix arrays followed by seed clustering and stitching procedure. STAR outperforms other aligners by a factor of >50 in mapping speed, aligning to the human genome 550 million 2 × 76 bp paired-end reads per hour on a modest 12-core server.  In addition to unbiased de novo detection of canonical junctions, STAR can discover non-canonical splices and chimeric (fusion) transcripts, and is also capable of mapping full-length RNA sequences.",
+  "definition": {
+    "script": {
+      "language": "groovy",
+      "body": "errorStrategy 'retry'\n\nwhen:\n(params.run_STAR && (params.run_STAR == \"yes\")) || !params.run_STAR\n\nscript:\nparams_STAR = \"--runThreadN 10\" //* @input @description:\"Specify STAR input parameters\"\n\n\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\n\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file =  nameAll - '.gz' - '.gz'\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file =  nameAll \n    runGzip = ''\n}\n\n\"\"\"\n$runGzip\nSTAR ${params_STAR}  --genomeDir ${star_index} --readFilesIn $file --outFileNamePrefix ${newName}\necho \"Alignment completed.\"\nif [ ! -e \"${newName}Aligned.toTranscriptome.out.bam\" -a -e \"${newName}Aligned.toTranscriptome.out.sam\" ] ; then\n    samtools view -S -b ${newName}Aligned.toTranscriptome.out.sam > ${newName}Aligned.toTranscriptome.out.bam\nelif [ ! -e \"${newName}Aligned.out.bam\" -a -e \"${newName}Aligned.out.sam\" ] ; then\n    samtools view -S -b ${newName}Aligned.out.sam > ${newName}Aligned.out.bam\nfi\nrm -rf *.sam\nif [ -e \"${newName}Aligned.sortedByCoord.out.bam\" ] ; then\n    mv ${newName}Aligned.sortedByCoord.out.bam ${newName}.bam\nelif [ -e \"${newName}Aligned.out.bam\" ] ; then\n    mv ${newName}Aligned.out.bam ${newName}.bam\nfi\n\nsamtools flagstat ${newName}.bam > ${newName}.flagstat.txt\n\"\"\"\n",
+      "header": "params.star_index = \"\" //* @input\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 10\n    $MEMORY = 90\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "starindex_2",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "val(name), file(\"${newName}Log.final.out\")",
+        "identifier": "outputFileOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "outputfiletxt_1",
+        "label": "val(name), file(\"${newName}.flagstat.txt\")",
+        "identifier": "outputFileTxt",
+        "qualifier": "set",
+        "fileType": "txt",
+        "optional": false
+      },
+      {
+        "key": "logout_2",
+        "label": "val(name), file(\"${newName}Log.out\")",
+        "identifier": "logOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "mapped_reads_3",
+        "label": "val(name), file(\"${newName}.bam\")",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "outputfiletab_4",
+        "label": "val(name), file(\"${newName}SJ.out.tab\")",
+        "identifier": "outputFileTab",
+        "qualifier": "set",
+        "fileType": "tab",
+        "optional": false
+      },
+      {
+        "key": "progressout_5",
+        "label": "val(name), file(\"${newName}Log.progress.out\")",
+        "identifier": "progressOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "transcriptome_bam_6",
+        "label": "val(name), file(\"${newName}Aligned.toTranscriptome.out.bam\")",
+        "identifier": "transcriptome_bam",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "starindex_2",
+        "label": "star_index",
+        "identifier": "starIndex",
+        "qualifier": "file",
+        "fileType": "starIndex",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "logout_2",
+        "label": "val(name), file(\"${newName}Log.out\")",
+        "identifier": "logOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "progressout_5",
+        "label": "val(name), file(\"${newName}Log.progress.out\")",
+        "identifier": "progressOut",
+        "qualifier": "set",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "transcriptome_bam_6",
+        "label": "val(name), file(\"${newName}Aligned.toTranscriptome.out.bam\")",
+        "identifier": "transcriptome_bam",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": true
+      }
+    ]
+  }
+}

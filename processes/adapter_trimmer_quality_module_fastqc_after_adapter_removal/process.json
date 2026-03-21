@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_FastQC_after_Adapter_Removal",
+  "name": "FastQC_after_Adapter_Removal",
+  "kind": "process",
+  "summary": "HISAT2 is a fast and sensitive alignment program for mapping next-generation sequencing reads (whole-genome, transcriptome, and exome sequencing data) against the general human population (as well as against a single reference genome)",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "errorStrategy 'retry'\nmaxRetries 3\n\nwhen:\n(params.run_FastQC && params.run_FastQC == \"yes\" && params.run_Adapter_Removal && params.run_Adapter_Removal == \"yes\")\n\nscript:\nnameAll = reads.toString()\nif (nameAll.contains('.gz')) {\n    file =  nameAll - '.gz' - '.gz'\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    file =  nameAll \n    runGzip = ''\n}\n\"\"\"\n${runGzip}\nfastqc ${file} \nmkdir reads\nmv ${file} reads/.\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "fastqcout_0",
+        "label": "'*.{html,zip}'",
+        "identifier": "FastQCout",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(\"reads/*\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_0",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "reads_1",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "fastqcout_0",
+        "label": "'*.{html,zip}'",
+        "identifier": "FastQCout",
+        "qualifier": "file",
+        "fileType": "html",
+        "optional": false
+      }
+    ]
+  }
+}

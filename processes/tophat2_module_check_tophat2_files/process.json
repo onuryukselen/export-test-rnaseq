@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "alias": "Tophat2_Module_check_Tophat2_files",
+  "name": "check_Tophat2_files",
+  "kind": "process",
+  "summary": null,
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\n(params.run_Tophat && (params.run_Tophat == \"yes\")) || !params.run_Tophat\n\nscript:\n(cmd, bowtie2) = pathChecker(bowtie2, params.bowtie2_index, \"folder\")\n\"\"\"\n$cmd\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "bowtie2",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "\"*/${bowtie2}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "bowtie2",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "bowtie2index_0",
+        "label": "\"*/${bowtie2}\"",
+        "identifier": "bowtie2index",
+        "qualifier": "file",
+        "fileType": "bowtie2index",
+        "optional": true
+      }
+    ]
+  }
+}

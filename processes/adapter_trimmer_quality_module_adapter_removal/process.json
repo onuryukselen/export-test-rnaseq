@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_Adapter_Removal",
+  "name": "Adapter_Removal",
+  "kind": "process",
+  "summary": null,
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "container \"dolphinnext/trimmomatic:1.0\"\n\nerrorStrategy 'retry'\n\nwhen:\n(params.run_Adapter_Removal && (params.run_Adapter_Removal == \"yes\")) || !params.run_Adapter_Removal\n\nshell:\nphred = 33 //*  @dropdown @options:\"33\",\"64\" @description:\"Specifies the fastq quality encoding. Default is 33 which is now almost universally used, and 64 which is used in some older Illumina data\"\nTool_for_Adapter_Removal = \"trimmomatic\" //* @dropdown @options:\"trimmomatic\",\"fastx_clipper\" @description:\"Choose adapter removal tool to be used. Note: fastx_clipper is not suitable for paired reads.\" \nAdapter_Sequence = \"\" //* @textbox @description:\"Removes 3' Adapter Sequences. You can enter a single sequence or multiple sequences in different lines. Reverse sequences will not be removed.\" @tooltip:\"Trimmomatic is used for adapter removal\" \n//trimmomatic_inputs\nmin_length = 10 //*  @input @description:\"Specifies the minimum length of reads to be kept\"\nseed_mismatches = 2 //* @input @description:\"Specifies the maximum mismatch count which will still allow a full match to be performed\"\npalindrome_clip_threshold = 30  //* @input @description:\"Specifies how accurate the match between the two -adapter ligated- reads must be for PE palindrome read alignment.\"\nsimple_clip_threshold = 5 //* @input @description:\"specifies how accurate the match between any adapter etc. sequence must be against a read\"\n\n//fastx_clipper_inputs\ndiscard_non_clipped = \"yes\" //* @dropdown @options:\"yes\",\"no\" @description:\"-c: discard_non_clipped sequences (keep only sequences which contained the adapter)\"\n    \nremove_previous_reads = \"true\" //*  @checkbox @description:\"After successful completion of the adapter removal step, previous reads will be removed to save space. However, this might affect resume functionality.\"\n    \ndiscard_non_clipped_text = \"\"\nif (discard_non_clipped == \"yes\") {discard_non_clipped_text = \"-c\"}\nnameAll = reads.toString()\nnameArray = nameAll.split(' ')\nfile2 = \"\"\nif (nameAll.contains('.gz')) {\n    newName =  nameArray[0] - ~/(\\.fastq.gz)?(\\.fq.gz)?$/\n    file1 =  nameArray[0] - '.gz' \n    if (mate == \"pair\") {file2 =  nameArray[1] - '.gz'}\n    runGzip = \"ls *.gz | xargs -i echo gzip -df {} | sh\"\n} else {\n    newName =  nameArray[0] - ~/(\\.fastq)?(\\.fq)?$/\n    file1 =  nameArray[0]\n    if (mate == \"pair\") {file2 =  nameArray[1]}\n    runGzip = ''\n}\n'''\n#!/usr/bin/env perl\n use List::Util qw[min max];\n use strict;\n use File::Basename;\n use Getopt::Long;\n use Pod::Usage;\n use Cwd qw();\n \nsystem(\"mkdir reads adapter unpaired\");\n\nopen(OUT, \">adapter/adapter.fa\");\nmy @adaps=split(/\\n/,\"!{Adapter_Sequence}\");\nmy $i=1;\nforeach my $adap (@adaps)\n{\n print OUT \">adapter$i\\\\n$adap\\\\n\";\n $i++;\n}\nclose(OUT);\n\nsystem(\"!{runGzip}\");\nmy $quality=\"!{phred}\";\nprint \"fastq quality: $quality\\\\n\";\nprint \"tool: !{Tool_for_Adapter_Removal}\\\\n\";\n\nif (\"!{mate}\" eq \"pair\") {\n    if (\"!{Tool_for_Adapter_Removal}\" eq \"trimmomatic\") {\n        runCmd(\"trimmomatic PE -threads 1 -phred${quality} !{file1} !{file2} reads/!{name}.1.fastq unpaired/!{name}.1.fastq.unpaired reads/!{name}.2.fastq unpaired/!{name}.1.fastq.unpaired ILLUMINACLIP:adapter/adapter.fa:!{seed_mismatches}:!{palindrome_clip_threshold}:!{simple_clip_threshold} MINLEN:!{min_length} 2> !{name}.trimmomatic.log\");\n    } elsif (\"!{Tool_for_Adapter_Removal}\" eq \"fastx_clipper\") {\n        print \"Fastx_clipper is not suitable for paired reads.\";\n    }\n} else {\n    if (\"!{Tool_for_Adapter_Removal}\" eq \"trimmomatic\") {\n        runCmd(\"trimmomatic SE -threads 1  -phred${quality} !{file1} reads/!{name}.fastq ILLUMINACLIP:adapter/adapter.fa:!{seed_mismatches}:!{palindrome_clip_threshold}:!{simple_clip_threshold} MINLEN:!{min_length} 2> !{name}.trimmomatic.log\");\n    } elsif (\"!{Tool_for_Adapter_Removal}\" eq \"fastx_clipper\") {\n        runCmd(\"fastx_clipper  -Q $quality -a !{Adapter_Sequence} -l !{min_length} !{discard_non_clipped_text} -v -i !{file1} -o reads/!{name}.fastq > !{name}.fastx.log\");\n    }\n}\nif (\"!{remove_previous_reads}\" eq \"true\") {\n    my $currpath = Cwd::cwd();\n    my @paths = (split '/', $currpath);\n    splice(@paths, -2);\n    my $workdir= join '/', @paths;\n    splice(@paths, -1);\n    my $inputsdir= join '/', @paths;\n    $inputsdir .= \"/inputs\";\n    print \"INFO: inputs reads will be removed if they are located in the workdir inputsdir\\\\n\";\n    my @listOfFiles = `readlink -e !{file1} !{file2}`;\n    foreach my $targetFile (@listOfFiles){\n        if (index($targetFile, $workdir) != -1 || index($targetFile, $inputsdir) != -1) {\n            system(\"rm -f $targetFile\");\n            print \"INFO: $targetFile deleted.\\\\n\";\n        }\n    }\n}\n\n##Subroutines\nsub runCmd {\n    my ($com) = @_;\n    my $error = system($com);\n    if   ($error) { die \"Command failed: $error $com\\\\n\"; }\n    else          { print \"Command successful: $com\\\\n\"; }\n}\n'''",
+      "header": "params.run_Adapter_Removal =  \"no\"  //* @dropdown @options:\"yes\",\"no\" @show_settings:\"Adapter_Removal\"\n//* @style @multicolumn:{seed_mismatches, palindrome_clip_threshold, simple_clip_threshold} @condition:{Tool_for_Adapter_Removal=\"trimmomatic\", seed_mismatches, palindrome_clip_threshold, simple_clip_threshold}, {Tool_for_Adapter_Removal=\"fastx_clipper\", discard_non_clipped}\n\n//* autofill\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"reads/*.fastq\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"*.{fastx,trimmomatic}.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"reads/*.fastq\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"*.{fastx,trimmomatic}.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      }
+    ]
+  }
+}

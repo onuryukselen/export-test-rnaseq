@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_Tophat2_Picard_Summary",
+  "name": "Picard_Summary",
+  "kind": "process",
+  "summary": "Generates summary statistics and histograms from various Picard output files. It creates separate summary TSV files for metrics such as CollectRnaSeqMetrics, alignment_summary_metrics, base_distribution_by_cycle_metrics, insert_size_metrics, quality_by_cycle_metrics, and quality_distribution_metrics. The process also moves any generated PDF files into a \"results\" directory.",
+  "definition": {
+    "script": {
+      "language": "perl",
+      "body": "shell:\n'''\n#!/usr/bin/env perl\nuse List::Util qw[min max];\nuse strict;\nuse File::Basename;\nuse Getopt::Long;\nuse Pod::Usage; \nuse Data::Dumper;\n\nrunCommand(\"mkdir results && mv *.pdf results/. \");\n\nmy $indir = $ENV{'PWD'};\nmy $outd = $ENV{'PWD'};\nmy @files = ();\nmy @outtypes = (\"CollectRnaSeqMetrics\", \"alignment_summary_metrics\", \"base_distribution_by_cycle_metrics\", \"insert_size_metrics\", \"quality_by_cycle_metrics\", \"quality_distribution_metrics\" );\n\nforeach my $outtype (@outtypes)\n{\nmy $ext=\"_multiple.out\";\n$ext.=\".$outtype\" if ($outtype ne \"CollectRnaSeqMetrics\");\n@files = <$indir/*$ext>;\n\nmy @rowheaders=();\nmy @libs=();\nmy %metricvals=();\nmy %histvals=();\n\nmy $pdffile=\"\";\nmy $libname=\"\";\nforeach my $d (@files){\n  my $libname=basename($d, $ext);\n  print $libname.\"\\\\n\";\n  push(@libs, $libname); \n  getMetricVals($d, $libname, \\\\%metricvals, \\\\%histvals, \\\\@rowheaders);\n}\n\nmy $sizemetrics = keys %metricvals;\nwrite_results(\"$outd/$outtype.stats.tsv\", \\\\@libs,\\\\%metricvals, \\\\@rowheaders, \"metric\") if ($sizemetrics>0);\nmy $sizehist = keys %histvals;\nwrite_results(\"$outd/$outtype.hist.tsv\", \\\\@libs,\\\\%histvals, \"none\", \"nt\") if ($sizehist>0);\n\n}\n\nsub write_results\n{\n  my ($outfile, $libs, $vals, $rowheaders, $name )=@_;\n  open(OUT, \">$outfile\");\n  print OUT \"$name\\\\t\".join(\"\\\\t\", @{$libs}).\"\\\\n\";\n  my $size=0;\n  $size=scalar(@{${$vals}{${$libs}[0]}}) if(exists ${$libs}[0] and exists ${$vals}{${$libs}[0]} );\n  \n  for (my $i=0; $i<$size;$i++)\n  { \n    my $rowname=$i;\n    $rowname = ${$rowheaders}[$i] if ($name=~/metric/);\n    print OUT $rowname;\n    foreach my $lib (@{$libs})\n    {\n      print OUT \"\\\\t\".${${$vals}{$lib}}[$i];\n    } \n    print OUT \"\\\\n\";\n  }\n  close(OUT);\n}\n\nsub getMetricVals{\n  my ($filename, $libname, $metricvals, $histvals,$rowheaders)=@_;\n  if (-e $filename){\n     my $nextisheader=0;\n     my $nextisvals=0;\n     my $nexthist=0;\n     open(IN, $filename);\n     while(my $line=<IN>)\n     {\n       chomp($line);\n       @{$rowheaders}=split(/\\\\t/, $line) if ($nextisheader && !scalar(@{$rowheaders})); \n       if ($nextisvals) {\n         @{${$metricvals}{$libname}}=split(/\\\\t/, $line);\n         $nextisvals=0;\n       }\n       if($nexthist){\n          my @vals=split(/[\\\\s\\\\t]+/,$line); \n          push(@{${$histvals}{$libname}}, $vals[1]) if (exists $vals[1]);\n       }\n       $nextisvals=1 if ($nextisheader); $nextisheader=0;\n       $nextisheader=1 if ($line=~/METRICS CLASS/);\n       $nexthist=1 if ($line=~/normalized_position/);\n     } \n  }\n  \n}\n\n\nsub runCommand {\n\tmy ($com) = @_;\n\tif ($com eq \"\"){\n\t\treturn \"\";\n    }\n    my $error = system(@_);\n\tif   ($error) { die \"Command failed: $error $com\\\\n\"; }\n    else          { print \"Command successful: $com\\\\n\"; }\n}\n'''\n",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "picardOut",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_2",
+        "label": "picardPdf",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_1",
+        "label": "\"results/*.pdf\"",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "outputfileout_0",
+        "label": "picardOut",
+        "identifier": "outputFileOut",
+        "qualifier": "file",
+        "fileType": "out",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_2",
+        "label": "picardPdf",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfiletsv_0",
+        "label": "\"*.tsv\"",
+        "identifier": "outputFileTSV",
+        "qualifier": "file",
+        "fileType": "tsv",
+        "optional": false
+      },
+      {
+        "key": "outputfilepdf_1",
+        "label": "\"results/*.pdf\"",
+        "identifier": "outputFilePdf",
+        "qualifier": "file",
+        "fileType": "pdf",
+        "optional": false
+      }
+    ]
+  }
+}

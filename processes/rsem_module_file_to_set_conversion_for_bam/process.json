@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "alias": "RSEM_module_file_to_set_conversion_for_bam",
+  "name": "file_to_set_conversion_for_bam",
+  "kind": "process",
+  "summary": null,
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "script:\nname = bam.baseName\nif (name.endsWith(\".genome_sorted\")) {\n\tname = name.substring(0, name.lastIndexOf(\".genome_sorted\"));\n} else if (name.endsWith(\"_sorted\")) {\n\tname = name.substring(0, name.lastIndexOf(\"_sorted\"));\n}\n    \npublishdir = '{{publishdir:val(name),file(bam)}}'\npublishdict = [:]\npublishdict[\"${bam}\"] = params.outdir + \"/${publishdir}/\" + \"${bam}\"\n\"\"\"\necho \"done\"\t\n\"\"\"",
+      "header": "",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "bam_file_0",
+        "label": "bam",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "bam_file_0",
+        "label": "val(name),file(bam)",
+        "identifier": "bam_file",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "publishdict_1",
+        "label": "publishdict",
+        "identifier": "publishdict",
+        "qualifier": "val",
+        "fileType": "publishdict",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "bam_file_0",
+        "label": "bam",
+        "identifier": "bam_file",
+        "qualifier": "file",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "bam_file_0",
+        "label": "val(name),file(bam)",
+        "identifier": "bam_file",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ]
+  }
+}

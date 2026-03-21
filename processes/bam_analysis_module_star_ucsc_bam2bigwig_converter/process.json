@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "alias": "BAM_Analysis_Module_STAR_UCSC_BAM2BigWig_converter",
+  "name": "UCSC_BAM2BigWig_converter",
+  "kind": "process",
+  "summary": "Merge Seurat Objects",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\n(params.run_BigWig_Conversion && (params.run_BigWig_Conversion == \"yes\")) || !params.run_BigWig_Conversion\n\nscript:\nnameAll = bam.toString()\nif (nameAll.contains('_sorted.bam')) {\n    runSamtools = \"samtools index ${nameAll}\"\n    nameFinal = nameAll\n} else {\n    runSamtools = \"samtools sort -o ${name}_sorted.bam $bam && samtools index ${name}_sorted.bam \"\n    nameFinal = \"${name}_sorted.bam\"\n}\n\n\"\"\"\n$runSamtools\nbedtools genomecov -split -bg -ibam ${nameFinal} -g ${genomeSizes} > ${name}.bg \nwigToBigWig -clip -itemsPerSlot=1 ${name}.bg ${genomeSizes} ${name}.bw \n\"\"\"",
+      "header": "\n\n//* autofill\nif ($HOSTNAME == \"default\"){\n    $CPU  = 1\n    $MEMORY = 48\n}\n//* platform\n//* platform\n//* autofill",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      },
+      {
+        "key": "genomesizes_1",
+        "label": "genomeSizes",
+        "identifier": "genomeSizes",
+        "qualifier": "file",
+        "fileType": "sizes",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "outputfilebw_0",
+        "label": "\"*.bw\"",
+        "identifier": "outputFileBw",
+        "qualifier": "file",
+        "fileType": "bw",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mapped_reads_0",
+        "label": "val(name), file(bam)",
+        "identifier": "mapped_reads",
+        "qualifier": "set",
+        "fileType": "bam",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "outputfilebw_0",
+        "label": "\"*.bw\"",
+        "identifier": "outputFileBw",
+        "qualifier": "file",
+        "fileType": "bw",
+        "optional": false
+      }
+    ]
+  }
+}

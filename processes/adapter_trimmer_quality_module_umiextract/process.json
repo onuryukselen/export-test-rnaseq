@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "alias": "Adapter_Trimmer_Quality_Module_UMIextract",
+  "name": "UMIextract",
+  "kind": "process",
+  "summary": "Extract UMI sequences using a pattern and put the UMI sequence to the header. ",
+  "definition": {
+    "script": {
+      "language": "sh",
+      "body": "when:\nparams.run_UMIextract == \"yes\" || !params.run_UMIextract\n\nscript:\nreadArray = reads.toString().split(' ')\nfile2 = \"\"\nfile1 =  readArray[0]\nif (mate == \"pair\") {file2 =  readArray[1]}\n\n\nsingle_or_paired_end_reads = \"\" //* @dropdown @options:\"single\",\"pair\" \nbarcode_pattern1 = \"\" //* @input @description:\"Pattern for UMI extract. Examples: https://dolphinnext.umassmed.edu/index.php?np=1&id=606\"\nbarcode_pattern2 = \"\" //* @input\nUMIqualityFilterThreshold = \"13\" //* @input @description:\"Quality -phred quality score- cutoff for UMI. Default is 13, that is UMI with qualities higher than 13 will be kept.\"\nphred = 33 //*  @dropdown @options:\"33\",\"64\" @description:\"Specifies the fastq quality encoding. Default is 33 which is now almost universally used, and 64 which is used in some older Illumina data\"\nremove_duplicates_based_on_UMI = \"false\" //* @checkbox @description:\"Removes duplicate reads by checking UMI.\"\n\n\"\"\"\nset +e\nsource activate umi_tools_env 2> /dev/null || true\nmkdir result\nif [ \"${mate}\" == \"pair\" ]; then\numi_tools extract --bc-pattern='${barcode_pattern1}' \\\n                  --bc-pattern2='${barcode_pattern2}' \\\n                  --extract-method=regex \\\n                  --stdin=${file1} \\\n                  --stdout=result/${name}_R1.fastq \\\n                  --read2-in=${file2} \\\n                  --read2-out=result/${name}_R2.fastq\\\n\t\t\t\t  --quality-filter-threshold=${UMIqualityFilterThreshold} \\\n\t\t\t\t  --quality-encoding=phred${phred} \\\n\t\t\t\t  --log=${name}.umitools.log \n\n\nelse\numi_tools extract --bc-pattern='${barcode_pattern1}' \\\n                  --log=${name}.umitools.log \\\n                  --extract-method=regex \\\n                  --stdin ${file1} \\\n                  --stdout result/${name}.fastq \\\n\t\t\t\t  --quality-filter-threshold=${UMIqualityFilterThreshold} \\\n\t\t\t\t  --quality-encoding=phred${phred}\n\tif [ \"${remove_duplicates_based_on_UMI}\" == \"true\" ]; then\t\t  \n        mv result/${name}.fastq  result/${name}_umitools.fastq \n        ## only checks last part of the underscore splitted header for UMI\n        awk '(NR%4==1){name=\\$1;header=\\$0;len=split(name,umiAr,\"_\");umi=umiAr[len];} (NR%4==2){total++;if(a[umi]!=1){nondup++;a[umi]=1;  print header;print;getline; print; getline; print;}} END{print FILENAME\"\\\\t\"total\"\\\\t\"nondup > \"${name}.dedup.log\"}' result/${name}_umitools.fastq > result/${name}.fastq\n        rm result/${name}_umitools.fastq\n\tfi\t\t\t  \nfi\n\"\"\"",
+      "header": "//* @style @condition:{single_or_paired_end_reads=\"single\", barcode_pattern1,remove_duplicates_based_on_UMI}, {single_or_paired_end_reads=\"pair\", barcode_pattern1,barcode_pattern2}",
+      "footer": ""
+    },
+    "inputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(reads)",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "outputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"result/*.fastq\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"${name}.*.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      }
+    ]
+  },
+  "instance": {
+    "moduleFile": "main.nf",
+    "usedInputs": [
+      {
+        "key": "mate_1",
+        "label": "mate",
+        "identifier": "mate",
+        "qualifier": "val",
+        "fileType": "mate",
+        "optional": false
+      }
+    ],
+    "usedOutputs": [
+      {
+        "key": "reads_0",
+        "label": "val(name), file(\"result/*.fastq\")",
+        "identifier": "reads",
+        "qualifier": "set",
+        "fileType": "fastq",
+        "optional": false
+      },
+      {
+        "key": "log_file_1",
+        "label": "\"${name}.*.log\"",
+        "identifier": "log_file",
+        "qualifier": "file",
+        "fileType": "log",
+        "optional": false
+      }
+    ]
+  }
+}
