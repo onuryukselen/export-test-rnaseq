@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-03-21T08:02:58.400Z",
+  "exportMode": "git-native",
+  "nextflowDslVersion": "2",
+  "isModular": true,
+  "viaFoundry": {
+    "pipelineId": 30,
+    "pipelineUuid": "20b1fcea-ed05-11e8-9ce4-85221b21564c",
+    "pipelineRevisionUuid": "1dxGYLJMVl74oUf8ub8XpVvEsWIJmr",
+    "rootId": null,
+    "version": "1.3.1"
+  }
+}
