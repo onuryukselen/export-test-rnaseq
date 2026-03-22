@@ -1,0 +1,6 @@
+{
+    "run_RSEM" : "no",
+    "Adapter_Trimmer_Quality_Module_Adapter_Removal.min_length" : 20,
+    "via_groups" : "molbio",
+    "via_params_show_only" : "reads, bam, mate"
+}
