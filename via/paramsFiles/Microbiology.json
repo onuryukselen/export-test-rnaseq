@@ -1,0 +1,6 @@
+{
+    "run_RSEM" : "yes",
+    "Adapter_Trimmer_Quality_Module_Adapter_Removal.min_length" : 10,
+    "via_groups" : "microbiology",
+    "via_params_show_only" : "reads, bam, mate"
+}
