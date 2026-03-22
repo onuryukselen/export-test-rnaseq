@@ -1,0 +1,4 @@
+{
+    "run_RSEM" : "no",
+    "Adapter_Trimmer_Quality_Module_Adapter_Removal.min_length" : 20
+}
