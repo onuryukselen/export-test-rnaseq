@@ -1,0 +1,916 @@
+version: 1
+outputs:
+  - process: Adapter_Trimmer_Quality_Module_Adapter_Removal_Summary
+    output: adapter_removal_detailed_summary_tsv
+    publish:
+      enabled: true
+      directory: adapter_removal_detailed_summary
+      pattern: /adapter_removal_detailed_summary.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: Adapter_Trimmer_Quality_Module_Adapter_Removal_Summary
+    output: adapter_removal_summary_tsv
+    publish:
+      enabled: true
+      directory: adapter_removal_summary
+      pattern: /adapter_removal_summary.tsv$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Adapter_Removal
+    output: reads_fastq
+    publish:
+      enabled: true
+      directory: adapter_removal
+      pattern: /reads\/.*.fastq$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_FastQC_after_Adapter_Removal
+    output: html_zip_html
+    publish:
+      enabled: true
+      directory: fastqc_after_adapter_removal
+      pattern: /.*.(html|zip)$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_FastQC
+    output: html_zip_html
+    publish:
+      enabled: true
+      directory: fastqc
+      pattern: /.*.(html|zip)$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Quality_Filtering_Summary
+    output: quality_filter_summary_tsv
+    publish:
+      enabled: true
+      directory: quality_filtering_summary
+      pattern: /quality_filter_summary.tsv$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Quality_Filtering
+    output: reads_fastq
+    publish:
+      enabled: true
+      directory: quality_filter
+      pattern: /reads\/.*q$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Trimmer_Removal_Summary
+    output: trimmer_summary_tsv
+    publish:
+      enabled: true
+      directory: trimmer_summary
+      pattern: /trimmer_summary.tsv$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Trimmer
+    output: reads_fastq
+    publish:
+      enabled: true
+      directory: trimmer
+      pattern: /reads\/.*q$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_UMIextract
+    output: val_name)_file_result_fastq
+    publish:
+      enabled: true
+      directory: umi_extract
+      pattern: /result\/.*.fastq$/
+      mode: copy
+  - process: Adapter_Trimmer_Quality_Module_Umitools_Summary
+    output: umitools_summary_tsv
+    publish:
+      enabled: true
+      directory: umi_extract
+      pattern: /umitools_summary.tsv$/
+      mode: copy
+  - process: BAM_Analysis_Module_HISAT2_featureCounts_Prep
+    output: run_params_run_parameters
+  - process: BAM_Analysis_Module_HISAT2_IGV_BAM2TDF_converter
+    output: tdf_out
+    publish:
+      enabled: true
+      directory: igvtools_result
+      pattern: /.*.tdf$/
+      mode: copy
+  - process: BAM_Analysis_Module_HISAT2_Picard_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: picard
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_HISAT2_Picard_Summary
+    output: results_pdf
+    publish:
+      enabled: true
+      directory: picard_pdf
+      pattern: /results\/.*.pdf$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: pdf
+  - process: BAM_Analysis_Module_HISAT2_RSeQC_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_HISAT2_RSeQC
+    output: result_out
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /result\/.*.out$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_HISAT2_summary_featureCounts
+    output: outfiletsv
+    publish:
+      enabled: true
+      directory: featureCounts_detailed_summary
+      pattern: /.*_featureCounts.sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_HISAT2_summary_featureCounts
+    output: outputfile
+    publish:
+      enabled: true
+      directory: featureCounts_summary
+      pattern: /.*_featureCounts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+  - process: BAM_Analysis_Module_HISAT2_UCSC_BAM2BigWig_converter
+    output: outputfilebw
+    publish:
+      enabled: true
+      directory: bigwig
+      pattern: /.*.bw$/
+      mode: copy
+  - process: BAM_Analysis_Module_Kallisto_featureCounts_Prep
+    output: run_params_run_parameters
+  - process: BAM_Analysis_Module_Kallisto_IGV_BAM2TDF_converter
+    output: tdf_out
+    publish:
+      enabled: true
+      directory: igvtools_result
+      pattern: /.*.tdf$/
+      mode: copy
+  - process: BAM_Analysis_Module_Kallisto_Picard_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: picard
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Kallisto_Picard_Summary
+    output: results_pdf
+    publish:
+      enabled: true
+      directory: picard_pdf
+      pattern: /results\/.*.pdf$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: pdf
+  - process: BAM_Analysis_Module_Kallisto_RSeQC_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Kallisto_RSeQC
+    output: result_out
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /result\/.*.out$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Kallisto_summary_featureCounts
+    output: outfiletsv
+    publish:
+      enabled: true
+      directory: featureCounts_detailed_summary
+      pattern: /.*_featureCounts.sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Kallisto_summary_featureCounts
+    output: outputfile
+    publish:
+      enabled: true
+      directory: featureCounts_summary
+      pattern: /.*_featureCounts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+  - process: BAM_Analysis_Module_Kallisto_UCSC_BAM2BigWig_converter
+    output: outputfilebw
+    publish:
+      enabled: true
+      directory: bigwig
+      pattern: /.*.bw$/
+      mode: copy
+  - process: BAM_Analysis_Module_RSEM_featureCounts_Prep
+    output: run_params_run_parameters
+  - process: BAM_Analysis_Module_RSEM_IGV_BAM2TDF_converter
+    output: tdf_out
+    publish:
+      enabled: true
+      directory: igvtools_result
+      pattern: /.*.tdf$/
+      mode: copy
+  - process: BAM_Analysis_Module_RSEM_Picard_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: picard
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_RSEM_Picard_Summary
+    output: results_pdf
+    publish:
+      enabled: true
+      directory: picard_pdf
+      pattern: /results\/.*.pdf$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: pdf
+  - process: BAM_Analysis_Module_RSEM_RSeQC_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_RSEM_RSeQC
+    output: result_out
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /result\/.*.out$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_RSEM_summary_featureCounts
+    output: outfiletsv
+    publish:
+      enabled: true
+      directory: featureCounts_detailed_summary
+      pattern: /.*_featureCounts.sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_RSEM_summary_featureCounts
+    output: outputfile
+    publish:
+      enabled: true
+      directory: featureCounts_summary
+      pattern: /.*_featureCounts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+  - process: BAM_Analysis_Module_RSEM_UCSC_BAM2BigWig_converter
+    output: outputfilebw
+    publish:
+      enabled: true
+      directory: bigwig
+      pattern: /.*.bw$/
+      mode: copy
+  - process: BAM_Analysis_Module_STAR_featureCounts_Prep
+    output: run_params_run_parameters
+  - process: BAM_Analysis_Module_STAR_IGV_BAM2TDF_converter
+    output: tdf_out
+    publish:
+      enabled: true
+      directory: igvtools_result
+      pattern: /.*.tdf$/
+      mode: copy
+  - process: BAM_Analysis_Module_STAR_Picard_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: picard
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_STAR_Picard_Summary
+    output: results_pdf
+    publish:
+      enabled: true
+      directory: picard_pdf
+      pattern: /results\/.*.pdf$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: pdf
+  - process: BAM_Analysis_Module_STAR_RSeQC_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_STAR_RSeQC
+    output: result_out
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /result\/.*.out$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_STAR_summary_featureCounts
+    output: outfiletsv
+    publish:
+      enabled: true
+      directory: featureCounts_detailed_summary
+      pattern: /.*_featureCounts.sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_STAR_summary_featureCounts
+    output: outputfile
+    publish:
+      enabled: true
+      directory: featureCounts_summary
+      pattern: /.*_featureCounts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+      app:
+        enabled: true
+        appIds:
+          - 26
+        extension: ""
+        launchRunCheck: false
+        launchRunId: ""
+        mountAppFile: "false"
+  - process: BAM_Analysis_Module_STAR_UCSC_BAM2BigWig_converter
+    output: outputfilebw
+    publish:
+      enabled: true
+      directory: bigwig
+      pattern: /.*.bw$/
+      mode: copy
+  - process: BAM_Analysis_Module_Tophat2_featureCounts_Prep
+    output: run_params_run_parameters
+  - process: BAM_Analysis_Module_Tophat2_IGV_BAM2TDF_converter
+    output: tdf_out
+    publish:
+      enabled: true
+      directory: igvtools_result
+      pattern: /.*.tdf$/
+      mode: copy
+  - process: BAM_Analysis_Module_Tophat2_Picard_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: picard
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Tophat2_Picard_Summary
+    output: results_pdf
+    publish:
+      enabled: true
+      directory: picard_pdf
+      pattern: /results\/.*.pdf$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: pdf
+  - process: BAM_Analysis_Module_Tophat2_RSeQC_Summary
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Tophat2_RSeQC
+    output: result_out
+    publish:
+      enabled: true
+      directory: rseqc_summary
+      pattern: /result\/.*.out$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Tophat2_summary_featureCounts
+    output: outfiletsv
+    publish:
+      enabled: true
+      directory: featureCounts_detailed_summary
+      pattern: /.*_featureCounts.sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: BAM_Analysis_Module_Tophat2_summary_featureCounts
+    output: outputfile
+    publish:
+      enabled: true
+      directory: featureCounts_summary
+      pattern: /.*_featureCounts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+  - process: BAM_Analysis_Module_Tophat2_UCSC_BAM2BigWig_converter
+    output: outputfilebw
+    publish:
+      enabled: true
+      directory: bigwig
+      pattern: /.*.bw$/
+      mode: copy
+  - process: Check_and_Build_Module_check_files
+    output: bed2_bed
+    publish:
+      enabled: true
+      directory: bed
+      pattern: /.*\/${bed2}$/
+      mode: copy
+  - process: Check_and_Build_Module_check_files
+    output: genome2_fasta
+    publish:
+      enabled: true
+      directory: genome
+      pattern: /.*\/${genome2}$/
+      mode: copy
+  - process: Check_and_Build_Module_check_files
+    output: genomesizes2_sizes
+    publish:
+      enabled: true
+      directory: genome_sizes
+      pattern: /.*\/${genomeSizes2}$/
+      mode: copy
+  - process: Check_and_Build_Module_check_files
+    output: gtf2_gtf
+    publish:
+      enabled: true
+      directory: gtf
+      pattern: /.*\/${gtf2}$/
+      mode: copy
+  - process: HISAT2_Module_Check_Build_Hisat2_Index
+    output: hisat2index
+    publish:
+      enabled: true
+      directory: hisat2_index
+      pattern: /$index$/
+      mode: copy
+  - process: HISAT2_Module_Merge_Bam
+    output: sorted_bai
+    publish:
+      enabled: true
+      directory: hisat2
+      pattern: /.*_sorted.*bai$/
+      mode: copy
+  - process: HISAT2_Module_Merge_Bam
+    output: sorted_bam
+    publish:
+      enabled: true
+      directory: hisat2
+      pattern: /.*_sorted.*bam$/
+      mode: copy
+  - process: HISAT2_Module_Merge_TSV_Files
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: hisat2_summary
+      pattern: /${name}.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: Kallisto_module_Check_Build_Kallisto_Index
+    output: index_idx
+    publish:
+      enabled: true
+      directory: kallisto_index
+      pattern: /$index\/.*.idx$/
+      mode: copy
+  - process: Kallisto_module_Kallisto_Alignment_Summary
+    output: kallisto_alignment_sum_tsv
+    publish:
+      enabled: true
+      directory: kallisto_alignment_summary
+      pattern: /kallisto_alignment_sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: Kallisto_module_kallisto_quant
+    output: bam
+    publish:
+      enabled: true
+      directory: kallisto
+      pattern: /.*.bam$/
+      mode: copy
+  - process: Kallisto_module_kallisto_quant
+    output: bam_bai
+    publish:
+      enabled: true
+      directory: kallisto
+      pattern: /.*.bam.bai$/
+      mode: copy
+  - process: Kallisto_module_kallisto_quant
+    output: kallisto_directory
+    publish:
+      enabled: true
+      directory: kallisto
+      pattern: /kallisto_${name}$/
+      mode: copy
+  - process: Kallisto_module_Kallisto_Summary
+    output: outputfile
+    publish:
+      enabled: true
+      directory: kallisto_count
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+  - process: mate
+    output: out
+    publish:
+      enabled: true
+      directory: featureCounts
+      pattern: "*"
+      mode: copy
+  - process: MultiQC
+    output: multiqc_report_html
+    publish:
+      enabled: true
+      directory: multiqc
+      pattern: /multiqc_report.html$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: apps,html
+      app:
+        enabled: true
+        appIds:
+          - 61
+        extension: ""
+        launchRunCheck: false
+        launchRunId: ""
+        mountAppFile: "false"
+  - process: Overall_Summary
+    output: overall_summary_tsv
+    publish:
+      enabled: true
+      directory: summary
+      pattern: /overall_summary.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: apps,table-percent
+      app:
+        enabled: true
+        appIds:
+          - 2
+        extension: ""
+        launchRunCheck: true
+        launchRunId: "1368"
+        launchRunParam: reads
+        mountAppFile: "false"
+      tiledb:
+        parse: true
+        mode: column
+        feature: column
+        filename: row
+  - process: RSEM_module_Check_Build_Rsem_Index
+    output: index_rsemindex
+    publish:
+      enabled: true
+      directory: rsem_index
+      pattern: /${index}$/
+      mode: copy
+  - process: RSEM_module_CountData_DE
+    output: rmarkdown
+    publish:
+      enabled: true
+      directory: rmarkdown_rsem
+      pattern: /.*.rmd$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: rmarkdown
+  - process: RSEM_module_file_to_set_conversion_for_bam
+    output: bam
+    publish:
+      enabled: true
+      directory: featureCounts
+      pattern: /bam$/
+      mode: copy
+  - process: RSEM_module_RSEM_Alignment_Summary
+    output: rsem_alignment_sum_tsv
+    publish:
+      enabled: true
+      directory: rsem_alignment_summary
+      pattern: /rsem_alignment_sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: RSEM_module_RSEM_Count
+    output: outputfile
+    publish:
+      enabled: true
+      directory: rsem_summary
+      pattern: /.*.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table,debrowser
+      app:
+        enabled: true
+        appIds:
+          - 26
+        extension: ""
+        launchRunCheck: false
+        launchRunId: ""
+        mountAppFile: "false"
+      tiledb:
+        parse: true
+        mode: row
+        feature: row
+        filename: column
+  - process: RSEM_module_RSEM
+    output: pipe_rsem_rsemout
+    publish:
+      enabled: true
+      directory: rsem
+      pattern: /pipe.rsem.${name}$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Deduplication_Summary
+    output: deduplication_summary_tsv
+    publish:
+      enabled: true
+      directory: sequential_mapping_summary
+      pattern: /deduplication_summary.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table-percent
+  - process: Sequential_Mapping_Module_Download_build_sequential_mapping_indexes
+    output: commondbname_directory
+    publish:
+      enabled: true
+      directory: commondb
+      pattern: /${commondbName}$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping_Bam_count
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: sequential_mapping_counts
+      pattern: /.*.counts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: Sequential_Mapping_Module_Sequential_Mapping_Bam_Dedup_count
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: sequential_mapping_dedup_counts
+      pattern: /.*.counts.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
+  - process: Sequential_Mapping_Module_Sequential_Mapping_Short_Summary
+    output: sequential_mapping_detailed_sum_tsv
+    publish:
+      enabled: true
+      directory: sequential_mapping_summary
+      pattern: /sequential_mapping_detailed_sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table-percent
+  - process: Sequential_Mapping_Module_Sequential_Mapping_Short_Summary
+    output: sequential_mapping_short_sum_tsv
+    publish:
+      enabled: true
+      directory: sequential_mapping_summary
+      pattern: /sequential_mapping_short_sum.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table-percent
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: bam_file_1
+    publish:
+      enabled: true
+      directory: sequential_mapping
+      pattern: /.*\/.*_sorted.bam$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: bam_index_1
+    publish:
+      enabled: true
+      directory: sequential_mapping
+      pattern: /.*\/.*_sorted.bam.bai$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: bowfiles_bow
+    publish:
+      enabled: true
+      directory: sequential_mapping
+      pattern: /bowfiles\/.?.*$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: bw_bigwig
+    publish:
+      enabled: true
+      directory: sequential_mapping
+      pattern: /.*\/.*.bw$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: final_reads_fastq
+    publish:
+      enabled: true
+      directory: filtered_reads
+      pattern: /final_reads\/.*q$/
+      mode: copy
+  - process: Sequential_Mapping_Module_Sequential_Mapping
+    output: log_file
+    publish:
+      enabled: true
+      directory: sequential_mapping
+      pattern: /.*\/.*_duplicates_stats.log$/
+      mode: copy
+  - process: STAR_Module_Check_Build_STAR_Index
+    output: starindex
+    publish:
+      enabled: true
+      directory: star_index
+      pattern: /STARIndex$/
+      mode: copy
+  - process: STAR_Module_file_to_set_conversion_for_bam
+    output: bam
+    publish:
+      enabled: true
+      directory: sorted_bam
+      pattern: /bam$/
+      mode: copy
+  - process: STAR_Module_file_to_set_conversion_for_bam
+    output: publishdict
+  - process: STAR_Module_Merge_Bam_and_create_sense_antisense
+    output: bam_index
+    publish:
+      enabled: true
+      directory: sorted_bam_index
+      pattern: /.*_sorted.bam.bai$/
+      mode: copy
+  - process: STAR_Module_merge_transcriptome_bam
+    output: sorted_bam
+    publish:
+      enabled: true
+      directory: transcriptome_bam
+      pattern: /.*_sorted.*bam$/
+      mode: copy
+  - process: STAR_Module_merge_tsv_files_with_same_header
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: star_summary
+      pattern: /${name}.tsv$/
+      mode: copy
+  - process: STAR_Module_STAR_Summary
+    output: out_tab_out
+    publish:
+      enabled: true
+      directory: star
+      pattern: /.*.(out|tab)$/
+      mode: copy
+  - process: Tophat2_Module_Check_Build_Bowtie2_Index
+    output: index_bowtie2index
+    publish:
+      enabled: true
+      directory: tophat2_index
+      pattern: /$index$/
+      mode: copy
+  - process: Tophat2_Module_Map_Tophat2
+    output: newname_align_summary_txt
+    publish:
+      enabled: true
+      directory: tophat
+      pattern: /${newName}_align_summary.txt$/
+      mode: copy
+  - process: Tophat2_Module_Merge_Bam
+    output: sorted_bai
+    publish:
+      enabled: true
+      directory: tophat
+      pattern: /.*_sorted.*bai$/
+      mode: copy
+  - process: Tophat2_Module_Merge_Bam
+    output: sorted_bam
+    publish:
+      enabled: true
+      directory: tophat
+      pattern: /.*_sorted.*bam$/
+      mode: copy
+  - process: Tophat2_Module_Merge_TSV_Files
+    output: outputfiletsv
+    publish:
+      enabled: true
+      directory: tophat_summary
+      pattern: /${name}.tsv$/
+      mode: copy
+    foundry:
+      web:
+        sync: true
+        viewType: table
